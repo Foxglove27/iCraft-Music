@@ -8,6 +8,7 @@ import net.foxglove.icraft.client.audio.ChannelMode;
 import net.foxglove.icraft.client.audio.AudiobookProgress;
 import net.foxglove.icraft.client.audio.IpodSoundInstance;
 import net.foxglove.icraft.client.audio.PcmAudioStream;
+import net.foxglove.icraft.client.audio.RecentlyPlayed;
 import net.foxglove.icraft.client.audio.LocalMusic;
 import net.foxglove.icraft.block.DockPlayback;
 import net.foxglove.icraft.client.audio.DiscAudio;
@@ -567,6 +568,7 @@ public class IpodPlayer {
         start(sounds, ItemStack.EMPTY, outputs, name, subtitle, cover, ipod);
         currentProgress = target; // after start(), which clears the previous one
         currentItemKey = chapter != null ? chapter.key() : LocalMusic.key(file);
+        RecentlyPlayed.record(file, currentItemKey); // B28: its album moves to the top of "Recently played"
         currentItemStart = itemStart;
         currentItemEnd = endSeconds;
         lastPositionSeconds = startSeconds;

@@ -4,6 +4,7 @@ import net.foxglove.icraft.RepeatMode;
 import net.foxglove.icraft.ServerConfig;
 import net.foxglove.icraft.block.DockBlockEntity;
 import net.foxglove.icraft.client.audio.AudiobookProgress;
+import net.foxglove.icraft.client.audio.RecentlyPlayed;
 import net.foxglove.icraft.client.share.FileHasher;
 import net.foxglove.icraft.client.share.FileUploader;
 import net.foxglove.icraft.client.share.LocalFileIndex;
@@ -292,6 +293,10 @@ public final class DockControl {
             if (lastIndex >= 0) saveOrFinish(lastIndex, lastSeconds, lastLength);
             lastIndex = index;
             saveTicks = 0;
+            if (index >= 0 && index < meta.items().size()) { // B28: the shared list moved on to this track
+                FileItem item = meta.items().get(index);
+                RecentlyPlayed.record(item.file(), item.progressKey());
+            }
         }
         List<QueueEntry> queue = dock.getQueue();
         double length = index < queue.size() ? queue.get(index).playTicks() / 20.0 : Double.MAX_VALUE;

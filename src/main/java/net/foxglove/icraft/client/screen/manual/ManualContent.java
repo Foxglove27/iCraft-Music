@@ -54,7 +54,8 @@ public final class ManualContent {
                 page("music", "folders", text("music.folders.1"), text("music.folders.2"), text("music.folders.3")),
                 page("music", "formats", text("music.formats.1"), text("music.formats.2")),
                 page("music", "books", text("music.books.1"), text("music.books.2")),
-                page("music", "search", text("music.search.1"), text("music.search.2"))));
+                page("music", "search", text("music.search.1"), text("music.search.2")),
+                page("music", "recent", text("music.recent.1"))));
 
         list.add(chapter("discs",
                 page("discs", "load", new ManualBlock.Items(() -> List.of(new ItemStack(Items.MUSIC_DISC_CAT),

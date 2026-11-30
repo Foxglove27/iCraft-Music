@@ -16,6 +16,7 @@
 - **The iPod**: a click-wheel player in eight colours (dye it in the crafting grid), with covers, search and a now-playing panel.
 - **Your own files**: Ogg, MP3, FLAC, WAV and M4A/M4B. No extra tools needed.
 - **Music, audiobooks and podcasts**: separate menus. Audiobooks and podcasts remember where you stopped.
+- **Recently played**: the last 20 albums, books and shows you played, one click to go on with them.
 - **Music discs**: load up to 32 discs (also from other mods) into an iPod and play them like an album, with shuffle and repeat.
 - **Docking station and speakers**: dock your iPod, link up to four speakers (or 2x4 speaker walls) and the music plays from the blocks.
 - **Manual**: the iCraft Manual (a book and a redstone dust) explains everything in the game, with a contents list, recipes and pictures; new players get one on their first join. The iPod's menu has a **Manual** row that opens it too.
@@ -42,7 +43,7 @@ ipod/
                           fullscreen view (Wallpaper button, top right) or switch it in Settings > Wallpaper
 ```
 
-4. Right-click the iPod and pick Music, Audiobooks, Podcasts or Search.
+4. Right-click the iPod and pick Music, Audiobooks, Podcasts, Recently played or Search.
 
 ### Extra folders and network shares
 
@@ -53,6 +54,7 @@ ipod/
 Most players never need these; the in-game manual leaves them out.
 
 - `config/icraft_music-client.toml` (your own game): `volume`, `shuffle`, `repeat` (`OFF`, `LIST`, `ONE`) `bassBoost` (`OFF`, `LOW`, `MEDIUM`, `HIGH`) and `worldSounds` (`NORMAL`, `QUIETER`, `QUIET`, `VERY_QUIET`: how loud the world stays while music plays on you) `stereoSpeakers` (speakers left and right of a dock play the left and right channel, default on), `silenceBackgroundMusic` (the game's own music stops while iCraft plays for you, default on) and `downloadSharedFiles` (see File sharing) and `dockDisplay` (the label above a playing dock, default on), `showHeadphones` (headphones on listening players, default on) and `wallpaper` (your own picture from `ipod/wallpaper/` behind the iPod's screen and in the fullscreen view, default off) are all also set in the iPod's Settings, which has a "Reset to defaults" row (everything except the volume). `wallpaperFile` (the chosen picture's file name in `ipod/wallpaper/`, empty = the first one) is set by the fullscreen view's Wallpaper button. The extra folders above are only in the file.
+- `icraft_music-recent.json` (in the game folder, written by the mod): the Recently played list. Delete it to empty the list.
 - `serverconfig/icraft_music-server.toml` (in the world folder, set by the server owner): `giveManualOnFirstJoin` (default on) and the file sharing settings below.
 
 ## Controls

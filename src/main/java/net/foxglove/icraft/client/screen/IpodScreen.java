@@ -10,6 +10,7 @@ import net.foxglove.icraft.client.audio.AudiobookProgress;
 import net.foxglove.icraft.client.audio.CoverArt;
 import net.foxglove.icraft.client.audio.LibraryCache;
 import net.foxglove.icraft.client.audio.LocalMusic;
+import net.foxglove.icraft.client.audio.RecentlyPlayed;
 import net.foxglove.icraft.client.audio.Wallpaper;
 import net.foxglove.icraft.item.IpodColor;
 import net.minecraft.Util;
@@ -30,7 +31,9 @@ import org.lwjgl.glfw.GLFW;
 import java.nio.file.Path;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -110,7 +113,7 @@ public class IpodScreen extends Screen {
 
     // Which list the display is showing. Menu goes up one level: TRACKS -> ALBUMS -> MENU,
     // CHAPTERS -> BOOKS -> MENU, SETTINGS -> MENU.
-    private enum Page { MENU, ALBUMS, TRACKS, BOOKS, CHAPTERS, SETTINGS, SEARCH, CONFIRM_RESET }
+    private enum Page { MENU, ALBUMS, TRACKS, BOOKS, CHAPTERS, SETTINGS, SEARCH, CONFIRM_RESET, RECENT }
 
     // ids of the menu entries (the rows are Music, NAS (only with extra folders), Audiobooks, Podcasts, Settings)
     private static final int MENU_MUSIC = 0;
@@ -121,6 +124,7 @@ public class IpodScreen extends Screen {
     // the entries of the NAS submenu
     private static final int MENU_SEARCH = 8;
     private static final int MENU_MANUAL = 9; // opens the iCraft Manual
+    private static final int MENU_RECENT = 10; // Recently played (B28)
     private static final int NAS_MUSIC = 5;
     private static final int NAS_BOOKS = 6;
     private static final int NAS_PODCASTS = 7;
@@ -165,6 +169,14 @@ public class IpodScreen extends Screen {
     private boolean cameFromSearch; // the album page was opened from a search result: Menu goes back to the results
     private int searchSelected;
 
+    // ---- Recently played (B28): the albums, books and shows from RecentlyPlayed, found in the lists above ----
+    // 'row' is the track or chapter to start from; 'tag' is the search tag shown on the right (album, book, show)
+    private record RecentRow(AlbumView view, int row, boolean chapters, String tag) {}
+    private final List<RecentRow> recentRows =new ArrayList<>();
+    private int recentSeen = -1;    // RecentlyPlayed.generation() when the rows were built
+    private boolean cameFromRecent; // the list was opened from Recently played:Menu goes back there
+    private int recentSelected;
+
     private final boolean nasEnabled = LocalMusic.hasNasFolders();
     private boolean inNas; // the MENU page shows the NAS submenu (Music, Audiobooks, Podcasts from the extra folders)
 
@@ -181,8 +193,8 @@ public class IpodScreen extends Screen {
             if (LocalMusic.hasNasFolders(LocalMusic.Section.PODCASTS)) ids.add(NAS_PODCASTS);
             return ids;
         }
-        return nasEnabled ? List.of(MENU_MUSIC, MENU_NAS, MENU_BOOKS, MENU_PODCASTS, MENU_SEARCH, MENU_SETTINGS, MENU_MANUAL)
-                : List.of(MENU_MUSIC, MENU_BOOKS, MENU_PODCASTS, MENU_SEARCH, MENU_SETTINGS, MENU_MANUAL);
+        return nasEnabled ? List.of(MENU_MUSIC, MENU_NAS, MENU_BOOKS, MENU_PODCASTS, MENU_RECENT, MENU_SEARCH, MENU_SETTINGS, MENU_MANUAL)
+                : List.of(MENU_MUSIC, MENU_BOOKS, MENU_PODCASTS, MENU_RECENT, MENU_SEARCH, MENU_SETTINGS, MENU_MANUAL);
     }
 
     private int menuRowOf(int id) {
@@ -309,6 +321,54 @@ public class IpodScreen extends Screen {
         buildBooks(snapshot.nasBooks(), nasBooks, ipod);
         buildBooks(snapshot.nasPodcasts(), nasPodcasts, ipod);
         buildSearchIndex();
+        buildRecent();
+    }
+
+    // Turns the saved Recently played entries into rows. An entry whose file is still in the library continues
+    // from that track; one whose file is gone but whose folder is still there starts the list from its top;
+    // one that is not found at all (deleted, or a NAS that is offline) is not shown, but stays in the file.
+    private void buildRecent() {
+        recentSeen = RecentlyPlayed.generation();
+        recentRows.clear();
+        // one pass over every file in the lists: "file + key" and "folder" -> where it is shown
+        Map<String, RecentRow> byItem = new HashMap<>();
+        Map<String, RecentRow> byFolder = new HashMap<>();
+        List<List<AlbumView>> lists = List.of(albums, nas, books, nasBooks, podcasts, nasPodcasts);
+        String[] tags = {"album", "album", "book", "book", "show", "show"};
+        for (int l = 0; l < lists.size(); l++) {
+            boolean chapters = l >= 2;
+            for (AlbumView view : lists.get(l)) {
+                for (int i = 0; i < view.tracks().size(); i++) {
+                    DockControl.FileItem item = view.tracks().get(i).item();
+                    if (item == null) continue; // a music disc: never in the list
+                    Path file = item.file().toAbsolutePath();
+                    byItem.putIfAbsent(file + "\n" + item.progressKey(), new RecentRow(view, i, chapters, tags[l]));
+                    if (file.getParent() != null) {
+                        byFolder.putIfAbsent(file.getParent().toString(),
+                                new RecentRow(view, chapters ? view.startRow() : 0, chapters, tags[l]));
+                    }
+                }
+            }
+        }
+        for (RecentlyPlayed.Entry entry : RecentlyPlayed.entries()) {
+            RecentRow row = byItem.get(entry.file() + "\n" + entry.key());
+            if (row == null) row = byFolder.get(entry.folder());
+            if (row == null) continue;
+            RecentRow found = row;
+            // two folders can make one list (loose files in ipod/music and in the old ipod_music are both Singles)
+            if (recentRows.stream().noneMatch(r -> r.view() == found.view())) recentRows.add(found);
+        }
+    }
+
+    // The chapter a book or show goes on with now (finishing a chapter moves the book on), else the given row
+    private static int bookResumeRow(AlbumView book, int fallback) {
+        DockControl.FileItem first = book.tracks().isEmpty() ? null : book.tracks().getFirst().item();
+        String last = first == null || first.progressBook() == null ? null : AudiobookProgress.lastChapter(first.progressBook());
+        for (int i = 0; i < book.tracks().size(); i++) {
+            DockControl.FileItem item = book.tracks().get(i).item();
+            if (item != null && item.progressKey().equals(last)) return i;
+        }
+        return fallback;
     }
 
     // Lower case, no accents, only letters and digits separated by single spaces ("AVĪCI" -> "avici", "AC+DC" -> "ac dc")
@@ -374,6 +434,7 @@ public class IpodScreen extends Screen {
     // resume row); a track or chapter plays from its row. The iPod is left on that list, so going back shows it.
     void playSearchResult(SearchEntry entry) {
         cameFromSearch = false;
+        cameFromRecent = false;
         open = entry.view();
         goTo(entry.chapters() ? Page.CHAPTERS : Page.TRACKS,
                 entry.row() >= 0 ? entry.row() : entry.chapters() ? open.startRow() : 0);
@@ -478,6 +539,7 @@ public class IpodScreen extends Screen {
                 open = null;
                 inNas = false;
                 cameFromSearch = false;
+                cameFromRecent =false;
                 goTo(Page.MENU, 0);
             }
         }
@@ -497,6 +559,7 @@ public class IpodScreen extends Screen {
     @Override
     public void tick() {
         refreshLibrary();
+        if (RecentlyPlayed.generation() != recentSeen) buildRecent(); // something new started:its album moves up
         // A single click on the middle button has waited long enough: no second click came, so do it now
         if (pendingActivateAt >= 0 && Util.getMillis() >= pendingActivateAt) {
             pendingActivateAt = -1;
@@ -614,6 +677,7 @@ public class IpodScreen extends Screen {
                     ? "screen.icraft_music.ipod.podcast_list" : "screen.icraft_music.ipod.books");
             case SETTINGS -> Component.translatable("screen.icraft_music.ipod.settings");
             case CONFIRM_RESET -> Component.translatable("screen.icraft_music.ipod.reset_title");
+            case RECENT -> Component.translatable("screen.icraft_music.ipod.recent");
             case SEARCH -> Component.literal(searchQuery.isEmpty() ? Component.translatable("screen.icraft_music.ipod.search").getString()
                     : searchQuery + ((Util.getMillis() / 500) % 2 == 0 ? "_" : " "));
             case TRACKS, CHAPTERS -> {
@@ -645,6 +709,7 @@ public class IpodScreen extends Screen {
             g.drawWordWrap(this.font, Component.translatable(page == Page.SEARCH
                             ? (searchQuery.isEmpty() ? "screen.icraft_music.ipod.search_hint" : "screen.icraft_music.ipod.no_results")
                             : LibraryCache.get().scanning() ? "screen.icraft_music.ipod.scanning"
+                            : page == Page.RECENT ? "screen.icraft_music.ipod.no_recent"
                             : page == Page.ALBUMS && albumSection == AlbumSection.NAS ? "screen.icraft_music.ipod.no_nas"
                             : page != Page.BOOKS ? "screen.icraft_music.ipod.empty"
                             : isPodcastSection() ? "screen.icraft_music.ipod.no_podcasts"
@@ -699,6 +764,16 @@ public class IpodScreen extends Screen {
                                 isSelected ? 0xFFFFFFFF : 0xFFAAAAAA, false);
                         right2 = right - detailW - 3;
                     }
+                }
+                case RECENT -> {
+                    RecentRow recent =recentRows.get(index);
+                    drawCover(g, recent.view(), left, rowY + 1);
+                    textX = left + THUMB + 3;
+                    name =recent.view().name();
+                    String tag = Component.translatable("screen.icraft_music.ipod.result_" + recent.tag()).getString();
+                    int tagW = this.font.width(tag);
+                    g.drawString(this.font, tag, right - tagW, rowY + 2, isSelected ? 0xFFFFFFFF : 0xFFAAAAAA, false);
+                    right2 =right - tagW - 3;
                 }
                 case SETTINGS -> name = settingRow(index);
                 case CONFIRM_RESET -> name = Component.translatable(index == CONFIRM_CANCEL
@@ -812,6 +887,7 @@ public class IpodScreen extends Screen {
             case SETTINGS -> SETTING_ROWS;
             case CONFIRM_RESET -> 2;
             case SEARCH -> results.size();
+            case RECENT -> recentRows.size();
             case ALBUMS -> shownAlbums().size();
             case BOOKS -> shownBooks().size();
             case TRACKS, CHAPTERS -> {
@@ -827,6 +903,7 @@ public class IpodScreen extends Screen {
             case MENU_NAS -> "screen.icraft_music.ipod.nas";
             case MENU_SEARCH -> "screen.icraft_music.ipod.search";
             case MENU_MANUAL -> "screen.icraft_music.ipod.manual";
+            case MENU_RECENT -> "screen.icraft_music.ipod.recent";
             case NAS_MUSIC -> "screen.icraft_music.ipod.music";
             case NAS_BOOKS -> "screen.icraft_music.ipod.audiobooks";
             case NAS_PODCASTS -> "screen.icraft_music.ipod.podcasts";
@@ -924,6 +1001,7 @@ public class IpodScreen extends Screen {
                         yield Page.BOOKS;
                     }
                     case MENU_SEARCH -> Page.SEARCH;
+                    case MENU_RECENT -> Page.RECENT;
                     default -> Page.SETTINGS;
                 }, 0);
             }
@@ -941,6 +1019,7 @@ public class IpodScreen extends Screen {
             case SEARCH -> {
                 SearchEntry entry = results.get(selected);
                 cameFromSearch = true;
+                cameFromRecent = false;
                 searchSelected = selected;
                 open = entry.view();
                 Page target = entry.chapters() ? Page.CHAPTERS : Page.TRACKS;
@@ -950,6 +1029,15 @@ public class IpodScreen extends Screen {
                     goTo(target, entry.row()); // a track: open its album with this row selected and start from it
                     playFromOpen();
                 }
+            }
+            case RECENT -> { // open the album, book or show and play from where it was left
+                RecentRow recent = recentRows.get(selected);
+                cameFromRecent = true;
+                cameFromSearch = false;
+                recentSelected = selected;
+                open = recent.view();
+                goTo(recent.chapters() ? Page.CHAPTERS : Page.TRACKS, recent.chapters() ? bookResumeRow(open, recent.row()) : recent.row());
+                playFromOpen();
             }
             case SETTINGS -> {
                 if (selected == SETTING_SHUFFLE) {
@@ -1021,11 +1109,19 @@ public class IpodScreen extends Screen {
                 if (cameFromSearch) { // back to the results the album was opened from
                     cameFromSearch = false;
                     goTo(Page.SEARCH, searchSelected);
+                } else if (cameFromRecent) { // back to Recently played, on this album (it has moved to the top)
+                    cameFromRecent = false;
+                    int back = recentSelected;
+                    for (int i =0; i < recentRows.size(); i++) {
+                        if (recentRows.get(i).view() == open) back = i;
+                    }
+                    goTo(Page.RECENT, back);
                 } else {
                     goTo(page == Page.TRACKS ? Page.ALBUMS : Page.BOOKS, openedIndex);
                 }
             }
             case SEARCH -> goTo(Page.MENU, menuRowOf(MENU_SEARCH));
+            case RECENT -> goTo(Page.MENU, menuRowOf(MENU_RECENT));
             case ALBUMS -> {
                 inNas = albumSection == AlbumSection.NAS;
                 goTo(Page.MENU, menuRowOf(inNas ? NAS_MUSIC : MENU_MUSIC));
