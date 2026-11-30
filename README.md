@@ -16,7 +16,7 @@
 - **The iPod**: a click-wheel player in eight colours (dye it in the crafting grid), with covers, search and a now-playing panel.
 - **Your own files**: Ogg, MP3, FLAC, WAV and M4A/M4B. No extra tools needed.
 - **Music, audiobooks and podcasts**: separate menus. Audiobooks and podcasts remember where you stopped.
-- **Recently played**: the last 20 albums, books and shows you played, one click to go on with them.
+- **Recently played**: the last 20 albums, books and shows you played, one click to go on with them (also in the fullscreen view).
 - **Music discs**: load up to 32 discs (also from other mods) into an iPod and play them like an album, with shuffle and repeat.
 - **Docking station and speakers**: dock your iPod, link up to four speakers (or 2x4 speaker walls) and the music plays from the blocks.
 - **Manual**: the iCraft Manual (a book and a redstone dust) explains everything in the game, with a contents list, recipes and pictures; new players get one on their first join. The iPod's menu has a **Manual** row that opens it too.

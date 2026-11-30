@@ -171,7 +171,23 @@ public class IpodScreen extends Screen {
 
     // ---- Recently played (B28): the albums, books and shows from RecentlyPlayed, found in the lists above ----
     // 'row' is the track or chapter to start from; 'tag' is the search tag shown on the right (album, book, show)
-    private record RecentRow(AlbumView view, int row, boolean chapters, String tag) {}
+    // Not private: the fullscreen view lists them too. AlbumView is private, so it reads name, cover and icon
+    // through the three small methods below instead of view().
+    record RecentRow(AlbumView view, int row, boolean chapters, String tag) {
+        Component name() {
+            return view.name();
+        }
+
+        @Nullable
+        Path cover() {
+            return view.cover();
+        }
+
+        @Nullable
+        ItemStack icon() {
+            return view.icon();
+        }
+    }
     private final List<RecentRow> recentRows =new ArrayList<>();
     private int recentSeen = -1;    // RecentlyPlayed.generation() when the rows were built
     private boolean cameFromRecent; // the list was opened from Recently played:Menu goes back there
@@ -438,6 +454,23 @@ public class IpodScreen extends Screen {
         open = entry.view();
         goTo(entry.chapters() ? Page.CHAPTERS : Page.TRACKS,
                 entry.row() >= 0 ? entry.row() : entry.chapters() ? open.startRow() : 0);
+        playFromOpen();
+    }
+
+    // The Recently played rows, for the fullscreen view. This screen's tick() does not run while the fullscreen
+    // view is open, so the rows are rebuilt here if something new started since.
+    List<RecentRow> recentList() {
+        if (RecentlyPlayed.generation() != recentSeen) buildRecent();
+        return recentRows;
+    }
+
+    // Opens a Recently played row's album, book or show and plays from where it was left (a book from the chapter
+    // it goes on with now). Used by the Recently played page and the fullscreen view; the iPod is left on that list.
+    void playRecent(RecentRow recent) {
+        cameFromSearch = false;
+        cameFromRecent = false;
+        open = recent.view();
+        goTo(recent.chapters() ? Page.CHAPTERS : Page.TRACKS, recent.chapters() ? bookResumeRow(open, recent.row()) : recent.row());
         playFromOpen();
     }
 
@@ -1031,13 +1064,9 @@ public class IpodScreen extends Screen {
                 }
             }
             case RECENT -> { // open the album, book or show and play from where it was left
-                RecentRow recent = recentRows.get(selected);
-                cameFromRecent = true;
-                cameFromSearch = false;
                 recentSelected = selected;
-                open = recent.view();
-                goTo(recent.chapters() ? Page.CHAPTERS : Page.TRACKS, recent.chapters() ? bookResumeRow(open, recent.row()) : recent.row());
-                playFromOpen();
+                playRecent(recentRows.get(selected));
+                cameFromRecent = true; // after playRecent, which clears it: Menu goes back to Recently played
             }
             case SETTINGS -> {
                 if (selected == SETTING_SHUFFLE) {

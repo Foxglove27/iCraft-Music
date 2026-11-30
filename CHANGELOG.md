@@ -4,7 +4,7 @@
 
 ### Added
 - **Recently played**: a new row in the iPod's menu lists the last 20 albums, audiobooks and podcast shows you played,
-  newest first, with their covers. Pick one to go on with the song or chapter you heard last there (a book or show
+  newest first, with their covers; the fullscreen view has the same list behind a button at the top. Pick one to go on with the song or chapter you heard last there (a book or show
   carries on where you stopped). Your own files at your dock count too, shared or not; music discs do not. The list
   is kept in `icraft_music-recent.json` in your game folder; never in your music folder.
 

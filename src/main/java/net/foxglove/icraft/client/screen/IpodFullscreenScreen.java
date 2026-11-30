@@ -14,6 +14,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -26,7 +27,8 @@ import java.util.Locale;
 
 /**
  * The fullscreen view of the iPod (B23): a big cover, the title and album, a time bar, large shuffle / previous /
- * play-pause / next / repeat buttons and the volume, a search bar (top left) and the wallpaper picker (top right).
+ * play-pause / next / repeat buttons and the volume, a search bar (top left), Recently played and the wallpaper picker
+ * (top right).
  * Opened by a double-click on the top of the iPod; Esc or a double-click on the top strip goes back to the iPod.
  * Everything it shows comes from the same getters as the now-playing HUD, so it works for files, audiobooks, discs
  * and a dock's list alike.
@@ -39,6 +41,7 @@ public class IpodFullscreenScreen extends Screen {
     private static final int RESULT_H = 11;
     private static final int PICK_ROWS = 6;          // pictures shown at once in the picker (the rest scroll)
     private static final int PICK_H = 18;            // a picker row: a 16 px thumbnail and its name
+    private static final int RECENT_ROWS = 6;        // Recently played rows shown at once, each PICK_H tall
 
     // Holding previous / next skips within the song, a quick click changes track (like the click wheel)
     private enum Hold { NONE, PREVIOUS, NEXT }
@@ -55,6 +58,7 @@ public class IpodFullscreenScreen extends Screen {
     private int buttonsY, buttonSize, shuffleX, prevX, playX, nextX, repeatX;
     private int volumeX, volumeY, volumeW;
     private int pickX, pickW, panelX, panelW;
+    private int recentX, recentW;
 
     private long lastTopClick = -1;
 
@@ -67,6 +71,10 @@ public class IpodFullscreenScreen extends Screen {
     // ---- wallpaper picker (top right) ----
     private boolean pickerOpen;
     private int pickScroll;
+
+    // ---- Recently played (top right, left of the picker; its panel opens where the picker's does) ----
+    private boolean recentOpen;
+    private int recentScroll;
 
     // ---- hold to skip ----
     private Hold hold = Hold.NONE;
@@ -120,6 +128,9 @@ public class IpodFullscreenScreen extends Screen {
         pickX = this.width - pickW - 6;
         panelW = Math.min(160, this.width / 2 - 12);
         panelX = this.width - panelW - 6;
+        // the Recently played button left of the picker button
+        recentW = this.font.width(recentLabel()) + 10;
+        recentX = pickX - recentW - 4;
 
         // the search box in the top left corner. init() runs again on a resize and throws the old widgets away,
         // so the typed text is carried over into the new box.
@@ -137,6 +148,10 @@ public class IpodFullscreenScreen extends Screen {
 
     private Component pickerLabel() {
         return Component.translatable("screen.icraft_music.fullscreen.wallpaper").append(" ▾"); // a small ▾
+    }
+
+    private Component recentLabel() {
+        return Component.translatable("screen.icraft_music.fullscreen.recent").append(" ▾");
     }
 
     // =====================================================================
@@ -190,11 +205,12 @@ public class IpodFullscreenScreen extends Screen {
         }
         drawVolume(g);
 
-        // the two drop-down panels last, so they lie on top of everything (also above a disc item: z 400)
+        // the drop-down panels last, so they lie on top of everything (also above a disc item: z 400)
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         drawResults(g, mouseX, mouseY);
         drawPicker(g, mouseX, mouseY);
+        drawRecent(g, mouseX, mouseY);
         g.pose().popPose();
 
         drawButtonTooltip(g, mouseX, mouseY);
@@ -221,15 +237,18 @@ public class IpodFullscreenScreen extends Screen {
                 && mouseY >= subtitleY() - 2 && mouseY < subtitleY() + 11;
     }
 
-    // the hint "double-click here to go back" (only where it does not touch the search box or the picker button)
-    // and the picker button
+    // the hint "double-click here to go back" (only where it does not touch the search box or the buttons on the
+    // right) and the Recently played and picker buttons
     private void drawTopStrip(GuiGraphics g, int mouseX, int mouseY) {
         Component back = Component.translatable("screen.icraft_music.fullscreen.back");
         int half = this.font.width(back) / 2;
         assert search != null;
-        if (this.width / 2 - half > search.getX() + search.getWidth() + 6 && this.width / 2 + half < pickX - 6) {
+        if (this.width / 2 - half > search.getX() + search.getWidth() + 6 && this.width / 2 + half < recentX - 6) {
             g.drawCenteredString(this.font, back, this.width / 2, (TOP_STRIP - 8) / 2, 0xFF888888);
         }
+        boolean overRecentButton = onRecentButton(mouseX, mouseY);
+        g.fill(recentX, 3, recentX + recentW, 3 + BAR_H, overRecentButton || recentOpen ? accent : 0x40FFFFFF);
+        g.drawCenteredString(this.font, recentLabel(), recentX + recentW / 2, 3 + (BAR_H - 8) / 2, 0xFFFFFFFF);
         boolean hover = onPickerButton(mouseX, mouseY);
         g.fill(pickX, 3, pickX + pickW, 3 + BAR_H, hover || pickerOpen ? accent : 0x40FFFFFF);
         g.drawCenteredString(this.font, pickerLabel(), pickX + pickW / 2, 3 + (BAR_H - 8) / 2, 0xFFFFFFFF);
@@ -526,8 +545,82 @@ public class IpodFullscreenScreen extends Screen {
         return mouseX >= pickX && mouseX < pickX + pickW && mouseY >= 3 && mouseY < 3 + BAR_H;
     }
 
+    // ---- Recently played, a list below its button (where the picker opens: only one of them is open) ----
+
+    // the rows come from the iPod screen behind this one, which keeps them up to date
+    private List<IpodScreen.RecentRow> recentRows() {
+        return parent.recentList();
+    }
+
+    private Component noRecentText() {
+        return Component.translatable("screen.icraft_music.ipod.no_recent");
+    }
+
+    // the panel's height: up to RECENT_ROWS rows, or the "Nothing played yet" text broken into lines
+    private int recentPanelH() {
+        List<IpodScreen.RecentRow> rows = recentRows();
+        if (rows.isEmpty()) return this.font.split(noRecentText(), panelW - 6).size() * 10 + 4;
+        return Math.min(RECENT_ROWS, rows.size()) * PICK_H + 2;
+    }
+
+    private void drawRecent(GuiGraphics g, int mouseX, int mouseY) {
+        if (!recentOpen) return;
+        List<IpodScreen.RecentRow> rows = recentRows();
+        int x = panelX, y = pickY(), w = panelW;
+        g.fill(x, y, x + w, y + recentPanelH(), 0xF0202024);
+        if (rows.isEmpty()) {
+            int lineY = y + 3;
+            for (FormattedCharSequence line : this.font.split(noRecentText(), w - 6)) {
+                g.drawString(this.font, line, x + 3, lineY, 0xFFAAAAAA, false);
+                lineY += 10;
+            }
+            return;
+        }
+        int hovered = recentAt(mouseX, mouseY);
+        for (int row = 0; row < RECENT_ROWS; row++) {
+            int index = recentScroll + row;
+            if (index >= rows.size()) break;
+            IpodScreen.RecentRow recent = rows.get(index);
+            int rowY = y + 1 + row * PICK_H;
+            if (index == hovered) g.fill(x + 1, rowY, x + w - 1, rowY + PICK_H, accent);
+            // the cover: CoverArt reads it in the background (a grey square until it is ready, or if there is none)
+            ResourceLocation cover = recent.cover() != null ? CoverArt.get(recent.cover()) : null;
+            if (cover != null) {
+                g.blit(cover, x + 2, rowY + 1, 16, 16, 0, 0, CoverArt.SIZE, CoverArt.SIZE, CoverArt.SIZE, CoverArt.SIZE);
+            } else {
+                g.fill(x + 2, rowY + 1, x + 18, rowY + 17, 0xFF3A3A3A);
+            }
+            // the tag ("Album", "Book", "Show") on the right, the name in the room that is left
+            String tag = Component.translatable("screen.icraft_music.ipod.result_" + recent.tag()).getString();
+            int tagW = this.font.width(tag);
+            int textY = rowY + (PICK_H - 8) / 2;
+            g.drawString(this.font, tag, x + w - 3 - tagW, textY, index == hovered ? 0xFFFFFFFF : 0xFFAAAAAA, false);
+            g.drawString(this.font, fit(recent.name().getString(), w - 27 - tagW), x + 21, textY, 0xFFFFFFFF, false);
+        }
+    }
+
+    // the Recently played row under the mouse, or -1
+    private int recentAt(double mouseX, double mouseY) {
+        if (!recentOpen) return -1;
+        List<IpodScreen.RecentRow> rows = recentRows();
+        int y = pickY() + 1;
+        int shown = Math.min(RECENT_ROWS, rows.size());
+        if (mouseX < panelX || mouseX >= panelX + panelW || mouseY < y || mouseY >= y + shown * PICK_H) return -1;
+        int index = recentScroll + (int) ((mouseY - y) / PICK_H);
+        return index < rows.size() ? index : -1;
+    }
+
+    private boolean overRecent(double mouseX, double mouseY) {
+        return recentOpen && mouseX >= panelX && mouseX < panelX + panelW
+                && mouseY >= pickY() && mouseY < pickY() + recentPanelH();
+    }
+
+    private boolean onRecentButton(double mouseX, double mouseY) {
+        return mouseX >= recentX && mouseX < recentX + recentW && mouseY >= 3 && mouseY < 3 + BAR_H;
+    }
+
     private boolean overPanel(double mouseX, double mouseY) {
-        return overResults(mouseX, mouseY) || overPicker(mouseX, mouseY);
+        return overResults(mouseX, mouseY) || overPicker(mouseX, mouseY) || overRecent(mouseX, mouseY);
     }
 
     private static String formatTime(double seconds) {
@@ -572,12 +665,28 @@ public class IpodFullscreenScreen extends Screen {
     private void togglePicker() {
         pickerOpen = !pickerOpen;
         pickScroll = 0;
+        recentOpen = false; // only one panel at a time: both open in the same place
         if (pickerOpen) Wallpaper.refresh(); // new or removed pictures show up
     }
 
     private void pick(int index) {
         List<Path> pictures = pickRows();
         IpodSettings.chooseWallpaper(index < pictures.size() ? pictures.get(index).getFileName().toString() : null);
+    }
+
+    private void toggleRecent() {
+        recentOpen = !recentOpen;
+        recentScroll = 0;
+        pickerOpen = false;
+    }
+
+    // plays a Recently played row through the iPod screen behind this one (so the iPod is left on that list, like
+    // a search result) and closes the panel
+    private void playRecent(int index) {
+        List<IpodScreen.RecentRow> rows = recentRows();
+        if (index < 0 || index >= rows.size()) return;
+        parent.playRecent(rows.get(index));
+        recentOpen = false;
     }
 
     private void startHold(Hold which) {
@@ -639,6 +748,17 @@ public class IpodFullscreenScreen extends Screen {
                 return true;
             }
             pickerOpen = false; // a click anywhere else closes the picker and then does what it does
+        }
+        if (onRecentButton(mouseX, mouseY)) {
+            toggleRecent();
+            return true;
+        }
+        if (recentOpen) {
+            if (overRecent(mouseX, mouseY)) {
+                playRecent(recentAt(mouseX, mouseY));
+                return true;
+            }
+            recentOpen = false; // the same as the picker
         }
         if (overResults(mouseX, mouseY)) {
             playResult(resultAt(mouseX, mouseY));
@@ -724,14 +844,19 @@ public class IpodFullscreenScreen extends Screen {
             pickScroll = Mth.clamp(pickScroll + step, 0, Math.max(0, pickRowCount() - PICK_ROWS));
             return true;
         }
+        if (overRecent(mouseX, mouseY)) {
+            recentScroll = Mth.clamp(recentScroll + step, 0, Math.max(0, recentRows().size() - RECENT_ROWS));
+            return true;
+        }
         IpodVolume.set(IpodVolume.get() + (float) scrollY * 0.05F); // anywhere else: the volume, like over the wheel
         return true;
     }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (pickerOpen && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        if ((pickerOpen || recentOpen) && keyCode == GLFW.GLFW_KEY_ESCAPE) { // Esc closes an open panel first
             pickerOpen = false;
+            recentOpen = false;
             return true;
         }
         if (search != null && search.isFocused()) {
