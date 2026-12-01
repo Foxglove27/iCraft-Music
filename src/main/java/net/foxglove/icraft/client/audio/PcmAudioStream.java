@@ -175,6 +175,11 @@ public class PcmAudioStream implements AudioStream {
         return source.lengthFrames();
     }
 
+    /** True for a live stream (internet radio): no length, no seeking, nothing to preload. */
+    public boolean isLive() {
+        return source.isLive();
+    }
+
     private final java.util.concurrent.atomic.AtomicBoolean closed = new java.util.concurrent.atomic.AtomicBoolean();
 
     /** Closes the decoder. Safe to call more than once (the engine and our own clean-up may both do it). */

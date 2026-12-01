@@ -73,6 +73,12 @@ public class ClientConfig {
                     "One folder per show.")
             .defineListAllowEmpty("extraPodcastFolders", java.util.List.of(), () -> "", o -> o instanceof String);
 
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> RADIO_STATIONS = BUILDER
+            .comment("Internet radio stations for the iPod's Radio menu, as \"Name|address\" (http or https), for example",
+                    "\"Cool FM|https://stream.example.com/cool.mp3\". Shown after the stations in <game folder>/ipod/radio/.",
+                    "MP3, AAC and Ogg Vorbis streams work; .pls and .m3u addresses are opened and their first stream used.")
+            .defineListAllowEmpty("radioStations", java.util.List.of(), () -> "", o -> o instanceof String);
+
     public static final ModConfigSpec.BooleanValue SILENCE_BACKGROUND_MUSIC = BUILDER
             .comment("Stop the game's own background music while an iPod or a dock plays music for you")
             .define("silenceBackgroundMusic", true);

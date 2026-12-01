@@ -17,12 +17,14 @@ import java.nio.file.Path;
 /**
  * MP3 through JLayer (LGPL, bundled unmodified, see THIRD_PARTY.md). Streams from disk.
  * Seeking skips frame headers without decoding, then decodes a few frames to warm the decoder up.
+ * Also decodes a live stream (internet radio, see {@link #Mp3Source(InputStream)}).
  */
 public final class Mp3Source extends BlockSource {
     private static final int WARM_UP_FRAMES = 4;
     private static final int MAX_BAD_FRAMES = 50;
 
-    private final Path path;
+    private final Path path;          // the file; null for a live stream
+    private final InputStream live;   // the live stream (internet radio); null for a file
     private Bitstream bitstream;
     private Decoder decoder;
     private Header pending; // the first header, read early to learn the format
@@ -34,7 +36,20 @@ public final class Mp3Source extends BlockSource {
     private int badInARow;
 
     public Mp3Source(Path path) throws IOException {
+        this(path, null);
+    }
+
+    /**
+     * A live MP3 stream (internet radio): decoded as it arrives. It has no length and cannot seek. Closing the
+     * source closes the stream.
+     */
+    public Mp3Source(InputStream live) throws IOException {
+        this(null, live);
+    }
+
+    private Mp3Source(Path path, InputStream live) throws IOException {
         this.path = path;
+        this.live = live;
         open();
         try {
             pending = bitstream.readFrame();
@@ -57,7 +72,7 @@ public final class Mp3Source extends BlockSource {
     }
 
     private void open() throws IOException {
-        InputStream raw = new BufferedInputStream(Files.newInputStream(path), 1 << 16);
+        InputStream raw = live != null ? live : new BufferedInputStream(Files.newInputStream(path), 1 << 16);
         bitstream = new Bitstream(raw);
         decoder = new Decoder();
     }
@@ -77,7 +92,13 @@ public final class Mp3Source extends BlockSource {
     }
 
     @Override
+    public boolean isLive() {
+        return live != null;
+    }
+
+    @Override
     public long lengthFrames() {
+        if (live != null) return -1; // a stream never ends: counting its frames would never finish
         if (scannedLength == -2) scannedLength = scanLength();
         return scannedLength;
     }
@@ -137,6 +158,7 @@ public final class Mp3Source extends BlockSource {
 
     @Override
     public void seek(long frame) throws IOException {
+        if (live != null) throw new IOException("A live stream cannot seek");
         frame = Math.max(0, frame);
         closeQuietly();
         open();

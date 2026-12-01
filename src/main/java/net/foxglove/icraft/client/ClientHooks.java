@@ -52,6 +52,7 @@ public class ClientHooks {
         IpodColor color = ipod.getItem() instanceof IpodItem item ? item.getColor() : IpodColor.WHITE;
         LibraryCache.refreshIfStale(); // the lists on the screen update themselves when the scan is done
         if (IpodSettings.wallpaper()) net.foxglove.icraft.client.audio.Wallpaper.refresh(); // a new or changed picture
+        net.foxglove.icraft.client.radio.RadioStations.refresh(); // the stations (Next/Previous at a dock use them too)
         Minecraft.getInstance().setScreen(new IpodScreen(
                 IpodItem.getDiscs(ipod),
                 dock,

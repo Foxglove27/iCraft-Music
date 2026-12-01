@@ -272,8 +272,13 @@ public class IpodFullscreenScreen extends Screen {
         }
     }
 
-    // only when the source knows where it is and how long the track is (not a disc on a held iPod)
+    // only when the source knows where it is and how long the track is (not a disc on a held iPod); a radio station
+    // shows "LIVE" there instead
     private void drawTimeBar(GuiGraphics g, int mouseX, int mouseY) {
+        if (IpodPlayer.isLive()) {
+            g.drawCenteredString(this.font, Component.translatable("screen.icraft_music.radio.live_badge"), this.width / 2, barY, accent);
+            return;
+        }
         IpodPlayer.Timeline time = IpodPlayer.timeline();
         if (time == null) return;
         float done = (float) (time.seconds() / time.length());
@@ -296,11 +301,12 @@ public class IpodFullscreenScreen extends Screen {
     }
 
     private void drawButtons(GuiGraphics g, int mouseX, int mouseY) {
-        drawButtonBack(g, shuffleX, mouseX, mouseY, false);
+        boolean live = IpodPlayer.isLive(); // a radio station: shuffle and repeat mean nothing, so they are not shown
+        if (!live) drawButtonBack(g, shuffleX, mouseX, mouseY, false);
         drawButtonBack(g, prevX, mouseX, mouseY, hold == Hold.PREVIOUS);
         drawButtonBack(g, playX, mouseX, mouseY, false);
         drawButtonBack(g, nextX, mouseX, mouseY, hold == Hold.NEXT);
-        drawButtonBack(g, repeatX, mouseX, mouseY, false);
+        if (!live) drawButtonBack(g, repeatX, mouseX, mouseY, false);
 
         int s = buttonSize;
         int iconH = s / 2 & ~1;          // the icon height, made even so the triangles have a sharp tip
@@ -323,6 +329,7 @@ public class IpodFullscreenScreen extends Screen {
             g.fill(playX + s / 2 - bar - 1, top, playX + s / 2 - 1, top + iconH, 0xFFFFFFFF);
             g.fill(playX + s / 2 + 1, top, playX + s / 2 + bar + 1, top + iconH, 0xFFFFFFFF);
         }
+        if (live) return;
         // shuffle and repeat: white while on, grey while off
         boolean shuffle = IpodSettings.shuffle();
         RepeatMode repeat = IpodSettings.repeat();
@@ -388,11 +395,12 @@ public class IpodFullscreenScreen extends Screen {
     private void drawButtonTooltip(GuiGraphics g, int mouseX, int mouseY) {
         if (!IpodPlayer.hasTrack() || overPanel(mouseX, mouseY)) return;
         Component tip = null;
-        if (onButton(shuffleX, mouseX, mouseY)) {
+        boolean live = IpodPlayer.isLive();
+        if (!live && onButton(shuffleX, mouseX, mouseY)) {
             tip = Component.translatable("screen.icraft_music.ipod.setting",
                     Component.translatable("screen.icraft_music.ipod.shuffle"),
                     Component.translatable(IpodSettings.shuffle() ? "screen.icraft_music.ipod.on" : "screen.icraft_music.ipod.off"));
-        } else if (onButton(repeatX, mouseX, mouseY)) {
+        } else if (!live && onButton(repeatX, mouseX, mouseY)) {
             tip = Component.translatable("screen.icraft_music.ipod.setting",
                     Component.translatable("screen.icraft_music.ipod.repeat"),
                     Component.translatable("screen.icraft_music.ipod.repeat." + IpodSettings.repeat().name().toLowerCase(Locale.ROOT)));
@@ -782,7 +790,8 @@ public class IpodFullscreenScreen extends Screen {
 
         // 4) the buttons (only while something is loaded, as only then are they drawn)
         if (IpodPlayer.hasTrack()) {
-            if (onButton(shuffleX, mouseX, mouseY)) {
+            boolean live = IpodPlayer.isLive(); // no shuffle or repeat buttons for a radio station
+            if (!live && onButton(shuffleX, mouseX, mouseY)) {
                 IpodSettings.toggleShuffle();
                 return true;
             }
@@ -798,7 +807,7 @@ public class IpodFullscreenScreen extends Screen {
                 startHold(Hold.NEXT);
                 return true;
             }
-            if (onButton(repeatX, mouseX, mouseY)) {
+            if (!live && onButton(repeatX, mouseX, mouseY)) {
                 IpodSettings.cycleRepeat();
                 return true;
             }

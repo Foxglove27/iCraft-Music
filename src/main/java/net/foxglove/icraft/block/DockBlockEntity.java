@@ -5,6 +5,8 @@ import net.foxglove.icraft.item.IpodItem;
 import net.foxglove.icraft.ServerConfig;
 import net.foxglove.icraft.net.DockControlPayload;
 import net.foxglove.icraft.net.DockQueuePayload;
+import net.foxglove.icraft.net.DockRadioPayload;
+import net.foxglove.icraft.net.RadioAddress;
 import net.foxglove.icraft.net.share.DockQueues;
 import net.foxglove.icraft.net.share.QueueEntry;
 import net.foxglove.icraft.net.share.ShareServer;
@@ -77,6 +79,13 @@ public class DockBlockEntity extends BlockEntity {
     private boolean filesMode;
     // The owner plays one of their own files at this dock: only they hear it, but everybody sees the notes
     private boolean externalPlaying;
+    /** A radio station the dock plays (B20): every listener connects to it themselves. */
+    public record Radio(String name, String url) {}
+    // The station the dock plays, or null. Then 'playback' holds one endless item, so pause, stop and the notes
+    // work as for discs.
+    @Nullable
+    private Radio radio;
+    private static final long RADIO_TICKS = Long.MAX_VALUE / 4; // "endless": a station never ends on its own
     // For the client's own bookkeeping (what it is playing for this dock); never saved or sent
     @Nullable
     public Object clientData;
@@ -174,9 +183,16 @@ public class DockBlockEntity extends BlockEntity {
         return externalPlaying || (playback != null && playback.isPlaying() && !playback.isPaused());
     }
 
-    /** How many tracks the current list has: the iPod's discs, or the shared files. */
+    /** How many tracks the current list has: the iPod's discs, or the shared files (a radio station: one). */
     private int discCount() {
+        if (radio != null) return 1;
         return filesMode ? queue.size() : IpodItem.getDiscs(ipod).size();
+    }
+
+    /** The radio station the dock plays, or null (B20). */
+    @Nullable
+    public Radio getRadio() {
+        return radio;
     }
 
     public List<QueueEntry> getQueue() {
@@ -191,6 +207,7 @@ public class DockBlockEntity extends BlockEntity {
     private void clearQueue() {
         queue.clear();
         filesMode = false;
+        radio = null;
         if (level != null && !level.isClientSide()) DockQueues.remove(GlobalPos.of(level.dimension(), worldPosition));
     }
 
@@ -204,6 +221,7 @@ public class DockBlockEntity extends BlockEntity {
 
     /** How long a disc of the docked iPod lasts, in ticks (0 if unknown). Server side. */
     private long discTicks(Level level, int index) {
+        if (radio != null) return RADIO_TICKS;
         if (filesMode) return index >= 0 && index < queue.size() ? queue.get(index).playTicks() : 0;
         List<ItemStack> discs = IpodItem.getDiscs(ipod);
         if (index < 0 || index >= discs.size()) return 0;
@@ -306,6 +324,7 @@ public class DockBlockEntity extends BlockEntity {
         queue.clear();
         queue.addAll(valid);
         filesMode = true;
+        radio = null;
         DockQueues.set(GlobalPos.of(level.dimension(), worldPosition), queue);
 
         long now = level.getGameTime();
@@ -318,6 +337,37 @@ public class DockBlockEntity extends BlockEntity {
         externalPlaying = false;
         LOGGER.info("Dock at {}: {} started a list of {} shared files", worldPosition.toShortString(),
                 player.getGameProfile().getName(), valid.size());
+        changed();
+    }
+
+    /**
+     * The owner plays a radio station here (B20). Server side; checked again: owner, distance, that the server allows
+     * radio at docks, and the address. Only the name and address are kept; nothing is downloaded by the server.
+     */
+    public void radio(Player player, DockRadioPayload message) {
+        if (level == null || level.isClientSide() || !hasIpod()) return;
+        claimIfUnowned(player);
+        if (!isOwner(player)) {
+            player.displayClientMessage(Component.translatable("message.icraft_music.dock.not_yours", ownerName), true);
+            return;
+        }
+        if (player.level() != level || player.distanceToSqr(Vec3.atCenterOf(worldPosition)) > CONTROL_DISTANCE * CONTROL_DISTANCE) return;
+        if (!ServerConfig.dockRadioEnabled()) {
+            player.displayClientMessage(Component.translatable("message.icraft_music.radio.dock_off"), true);
+            return;
+        }
+        String name = RadioAddress.cleanName(message.name());
+        if (!RadioAddress.isValidUrl(message.url()) || name.isEmpty()) return;
+
+        clearQueue();
+        radio = new Radio(name, message.url());
+        long now = level.getGameTime();
+        DockPlayback old = playback;
+        playback = DockPlayback.start(1, 0, false, RepeatMode.OFF, now, new Random(), 0);
+        playback.continueSequenceAfter(old); // a new station must look new to the clients
+        externalPlaying = false;
+        LOGGER.info("Dock at {}: {} started the radio station {}", worldPosition.toShortString(),
+                player.getGameProfile().getName(), name);
         changed();
     }
 
@@ -475,6 +525,10 @@ public class DockBlockEntity extends BlockEntity {
         }
         tag.putBoolean("external", externalPlaying);
         tag.putBoolean("filesMode", filesMode);
+        if (radio != null) {
+            tag.putString("radioName", radio.name());
+            tag.putString("radioUrl", radio.url());
+        }
         if (!queue.isEmpty()) {
             ListTag items = new ListTag();
             for (QueueEntry e : queue) {
@@ -524,6 +578,9 @@ public class DockBlockEntity extends BlockEntity {
             }
         }
         if (queue.isEmpty()) filesMode = false;
+        String radioUrl = tag.getString("radioUrl");
+        radio = RadioAddress.isValidUrl(radioUrl) && !filesMode // never trust an address from a saved or sent tag
+                ? new Radio(RadioAddress.cleanName(tag.getString("radioName")), radioUrl) : null;
         playback = null;
         if (tag.contains("playback", Tag.TAG_COMPOUND)) {
             CompoundTag p = tag.getCompound("playback");

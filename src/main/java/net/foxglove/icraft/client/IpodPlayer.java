@@ -12,6 +12,11 @@ import net.foxglove.icraft.client.audio.RecentlyPlayed;
 import net.foxglove.icraft.client.audio.LocalMusic;
 import net.foxglove.icraft.block.DockPlayback;
 import net.foxglove.icraft.client.audio.DiscAudio;
+import net.foxglove.icraft.client.radio.LiveRadio;
+import net.foxglove.icraft.client.radio.RadioException;
+import net.foxglove.icraft.client.radio.RadioStation;
+import net.foxglove.icraft.client.radio.RadioStations;
+import net.foxglove.icraft.client.radio.RadioText;
 import net.foxglove.icraft.item.IpodItem;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -107,6 +112,17 @@ public class IpodPlayer {
     // direction of the last skip (-1 = Previous): a broken track then skips further back, not forward
     private static int lastStep = 1;
 
+    // ---- radio (B20) ----
+    // The station playing in the player's ears or on their own dock's speakers (null = no radio). Its sounds read
+    // from it; it is closed when the track ends (endCurrent).
+    @Nullable
+    private static LiveRadio currentRadio;
+    @Nullable
+    private static RadioStation currentStation; // the station currentRadio plays
+    // Times in a row the station was opened again without playing in between (format changes, see clientTick)
+    private static int radioRestarts;
+    private static final int MAX_RADIO_RESTARTS = 3;
+
     /** Where the playing track is and how long it is, both in seconds from the track's own start (B23). */
     public record Timeline(double seconds, double length) {}
 
@@ -160,7 +176,23 @@ public class IpodPlayer {
     }
 
     public static Component getNowPlayingSubtitle() {
-        return DockControl.isActive() ? DockControl.currentSubtitle() : currentSubtitle;
+        if (DockControl.isActive()) return DockControl.currentSubtitle();
+        LiveRadio radio = currentRadio;
+        return radio != null ? RadioText.subtitle(radio) : currentSubtitle; // a station: its song title, or what it does
+    }
+
+    /** The address of the station that plays for this player (in the ears, or at their dock), or null. */
+    @Nullable
+    public static String playingStationUrl() {
+        if (DockControl.isActive()) return DockControl.radioUrl();
+        RadioStation station = currentStation;
+        return currentRadio != null && station != null ? station.url() : null;
+    }
+
+    /** True while a radio station plays (here or at the player's dock): no time bar, no skipping within it. */
+    public static boolean isLive() {
+        if (DockControl.isActive()) return DockControl.isRadio();
+        return current instanceof IpodSoundInstance sound && sound.isLive();
     }
 
     @Nullable
@@ -184,6 +216,12 @@ public class IpodPlayer {
     // (corrupt file, file too large, ffmpeg missing...)
     public static void onLoadFailed(SoundInstance who, Throwable error) {
         if (who != current) return; // an old track nobody is waiting for anymore
+        if (who instanceof IpodSoundInstance sound && sound.isLive()) {
+            // a station that does not answer: say why and stop (not on to the next station, that would surprise)
+            showMessage(RadioText.failed(currentName.getString(), error));
+            stop();
+            return;
+        }
 
         Throwable cause = error.getCause() != null ? error.getCause() : error;
         LOGGER.warn("Could not play {}", currentName.getString(), cause);
@@ -224,6 +262,7 @@ public class IpodPlayer {
         if (mc.getSoundManager().isActive(current)) {
             revives = 0;
             reviveWait = 0;
+            radioRestarts = 0;
             if (++ticksSinceRefresh >= REFRESH_TICKS) {
                 ticksSinceRefresh = 0;
                 refreshPosition();
@@ -233,6 +272,27 @@ public class IpodPlayer {
                 saveProgress();
             }
             return; // still playing
+        }
+
+        if (current instanceof IpodSoundInstance live && live.isLive()) {
+            LiveRadio radio = currentRadio;
+            RadioException failure = radio != null ? radio.failure() : null;
+            if (failure != null && failure.reason() != RadioException.Reason.FORMAT_CHANGED) {
+                showMessage(RadioText.failed(currentName.getString(), failure)); // it tried to reconnect and gave up
+                stop();
+                return;
+            }
+            if (live.streamEnded() || failure != null) {
+                // the station switched its format, or nobody read it for a while (the game was paused): open it again
+                if (++radioRestarts > MAX_RADIO_RESTARTS) {
+                    showMessage(RadioText.failed(currentName.getString(), failure));
+                    stop();
+                } else {
+                    restartAtSamePlace();
+                }
+                return;
+            }
+            // otherwise the sound engine dropped it: revived below like a file
         }
 
         if (current instanceof IpodSoundInstance sound && sound.isFile()) {
@@ -375,11 +435,12 @@ public class IpodPlayer {
     }
 
     private static void showLoadFailed() {
+        showMessage(Component.translatable("message.icraft_music.ipod.load_failed", currentName));
+    }
+
+    private static void showMessage(Component message) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) {
-            mc.player.displayClientMessage(
-                    Component.translatable("message.icraft_music.ipod.load_failed", currentName), true);
-        }
+        if (mc.player != null) mc.player.displayClientMessage(message, true);
     }
     
     public static void play(ItemStack disc, @Nullable UUID ipod) {
@@ -438,9 +499,9 @@ public class IpodPlayer {
 
     // ---- taking the iPod out of a dock: what the dock was playing carries on in the player's ears ----
 
-    // a disc (files == null), or the dock's list of the player's own files (disc empty)
+    // a disc (files == null), the dock's list of the player's own files (disc empty), or its radio station
     private record Pickup(UUID ipod, ItemStack disc, double seconds, long deadline,
-                          @Nullable DockControl.Handback files) {}
+                          @Nullable DockControl.Handback files, @Nullable DockBlockEntity.Radio radio) {}
     @Nullable
     private static Pickup pickup;
 
@@ -456,16 +517,20 @@ public class IpodPlayer {
         UUID id = dock.getIpod().get(ModDataComponents.IPOD_ID.get());
         if (id == null) return;
         long now = mc.level.getGameTime();
+        if (dock.getRadio() != null) { // a radio station carries on in the player's ears
+            pickup = new Pickup(id, ItemStack.EMPTY, 0, now + 100, null, dock.getRadio());
+            return;
+        }
         if (dock.isFilesMode()) {
             // a shared list: its index counts files, not the iPod's discs (index 0 must not start disc 0)
             DockControl.Handback files = DockControl.handback(dock, now);
-            if (files != null) pickup = new Pickup(id, ItemStack.EMPTY, files.fileSeconds(), now + 100, files);
+            if (files != null) pickup = new Pickup(id, ItemStack.EMPTY, files.fileSeconds(), now + 100, files, null);
             return;
         }
         List<ItemStack> discs = IpodItem.getDiscs(dock.getIpod());
         int index = pb.currentDisc();
         if (index < 0 || index >= discs.size()) return;
-        pickup = new Pickup(id, discs.get(index).copy(), pb.positionTicks(now) / 20.0, now + 100, null);
+        pickup = new Pickup(id, discs.get(index).copy(), pb.positionTicks(now) / 20.0, now + 100, null, null);
     }
 
     private static void tickPickup() {
@@ -478,7 +543,9 @@ public class IpodPlayer {
         }
         if (findIpod(mc.player, p.ipod()) != null) { // the iPod arrived in the inventory
             pickup = null;
-            if (p.files() != null) {
+            if (p.radio() != null) {
+                playRadioHandback(p.radio(), p.ipod());
+            } else if (p.files() != null) {
                 playHandback(p.files(), p.ipod());
             } else {
                 play(p.disc(), p.ipod(), p.seconds());
@@ -503,6 +570,60 @@ public class IpodPlayer {
         stop(); // whatever else was going on in the ears makes way (also forgets queueDock: this is no dock's music)
         pendingStartSeconds = h.fileSeconds();
         playQueue(actions, h.index(), h.book());
+    }
+
+    // The dock's radio station, now in the player's ears: the same station, with the player's own stations around it
+    // for Next/Previous (just this one if it is not in their list)
+    private static void playRadioHandback(DockBlockEntity.Radio radio, UUID ipod) {
+        List<RadioStation> stations = RadioStations.all();
+        int index = -1;
+        for (int i = 0; i < stations.size() && index < 0; i++) {
+            if (stations.get(i).url().equals(radio.url())) index = i;
+        }
+        if (index < 0) {
+            stations = List.of(new RadioStation(radio.name(), List.of(radio.url()), null));
+            index = 0;
+        }
+        stop();
+        playStations(stations, index, ipod);
+    }
+
+    /** Plays station {@code index} of {@code stations}; Next/Previous switch to the other stations, in order. */
+    public static void playStations(List<RadioStation> stations, int index, @Nullable UUID ipod) {
+        List<Runnable> actions = new ArrayList<>();
+        for (RadioStation station : stations) actions.add(() -> playRadio(station, ipod));
+        playQueue(actions, index, true); // in order: shuffle and repeat do not apply to stations
+    }
+
+    /**
+     * Plays a radio station (B20) in the player's ears, or on their own dock's speakers when the list was started
+     * there (then only this player hears it, like their own unshared files). A dock that plays a station for
+     * everybody is {@code DockControl.playRadio}.
+     */
+    public static void playRadio(RadioStation station, @Nullable UUID ipod) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        pendingStartSeconds = -1; // a station has no position (a restart may have set one)
+        List<DockOutputs.Output> outputs = outputsFor(mc, ipod, List.of());
+        // the player picked this address themselves, so it may be in their own network (their own Icecast server)
+        LiveRadio radio = LiveRadio.start(station.name(), station.urls(), false);
+        List<SoundInstance> sounds = new ArrayList<>();
+        if (outputs.isEmpty()) {
+            sounds.add(IpodSoundInstance.forRadio(radio, null, DockOutputs.SPEAKER_VOLUME, ChannelMode.STEREO, true));
+        } else {
+            for (DockOutputs.Output o : outputs) sounds.add(IpodSoundInstance.forRadio(radio, o.pos(), o.volume(), o.channel(), true));
+        }
+        if (mc.player != null && !outputs.isEmpty()) {
+            List<SoundInstance> heard = new ArrayList<>();
+            for (int i = 0; i < outputs.size(); i++) {
+                if (DockOutputs.inRange(outputs.get(i), mc.player.position())) heard.add(sounds.get(i));
+            }
+            IpodSoundInstance.startTogether(heard);
+        }
+        start(sounds, ItemStack.EMPTY, outputs, Component.literal(station.name()),
+                Component.translatable("screen.icraft_music.radio.live"), station.cover(), ipod);
+        currentRadio = radio; // after start(), which closes the previous one
+        currentStation = station;
     }
 
     public static void playFile(Path file, @Nullable UUID ipod) {
@@ -614,8 +735,8 @@ public class IpodPlayer {
 
     /** True while a file (music or audiobook chapter) is playing, so holding Next/Previous can skip within it. */
     public static boolean canSkipSeconds() {
-        if (DockControl.isActive()) return true;
-        return current instanceof IpodSoundInstance sound && sound.isFile() && started;
+        if (DockControl.isActive()) return !DockControl.isRadio(); // a station has no position to skip in
+        return current instanceof IpodSoundInstance sound && sound.isFile() && !sound.isLive() && started;
     }
 
     /**
@@ -716,6 +837,11 @@ public class IpodPlayer {
         currentProgress = null;
         currentItemKey = null;
         chapterFinished = false;
+        if (currentRadio != null) { // the station's connection closes; its sounds end with it
+            currentRadio.close();
+            currentRadio = null;
+            currentStation = null;
+        }
         if (current != null) {
             Minecraft.getInstance().getSoundManager().stop(current);
             if (current instanceof IpodSoundInstance ours) ours.release();
@@ -857,8 +983,14 @@ public class IpodPlayer {
         setExternal(false);
     }
 
-    // Carries on from exactly where it was frozen
+    // Carries on from exactly where it was frozen (a radio station: live, from now)
     public static void resume() {
+        if (current instanceof IpodSoundInstance sound && sound.isLive()) {
+            paused = false;
+            autoPaused = false;
+            restartAtSamePlace(); // a fresh connection: what was buffered when it paused is old news
+            return;
+        }
         paused = false;
         autoPaused = false;
         setChannelPaused(false);
@@ -888,6 +1020,7 @@ public class IpodPlayer {
         queue = tracks;
         queueIsBook = audiobook;
         consecutiveFailures = 0;
+        radioRestarts = 0;
         lastStep = 1;
         queueIndex = buildOrder(index);
         tracks.get(index).run();
@@ -1040,7 +1173,11 @@ public class IpodPlayer {
         } else if (hasIpod && autoPaused) {
             paused = false;
             autoPaused = false;
-            setChannelPaused(false);
+            if (who instanceof IpodSoundInstance sound && sound.isLive()) {
+                restartPending = true; // a station goes on live; started from clientTick, not inside the engine's tick
+            } else {
+                setChannelPaused(false);
+            }
         }
 
         // Keep the real channel matching our flag. This also covers the game's own pause

@@ -54,6 +54,7 @@ public class IpodSoundInstance extends AbstractTickableSoundInstance {
     @Nullable
     private volatile java.util.UUID ipod;   // the iPod this sound belongs to (for the player's own mute)
     private volatile boolean enginePlayed;  // the sound engine has started this sound's OpenAL source
+    private boolean live;                   // a radio station (B20): no position, no length, never skipped within
 
     /** Waits until a number of sounds have all arrived (at most a second, so a stuck one cannot hold up the rest). */
     private static final class Barrier {
@@ -228,6 +229,19 @@ public class IpodSoundInstance extends AbstractTickableSoundInstance {
                 file.toString(), true, pos, volume, channel, () -> startSeconds, endSeconds);
     }
 
+    /**
+     * A radio station (B20): one reader of a running {@link net.foxglove.icraft.client.radio.LiveRadio}, from a
+     * speaker ({@code pos}, playing {@code channel}) or in the player's ears (null). {@code managed}: controlled by
+     * IpodPlayer; false for the radio a dock plays for everybody.
+     */
+    public static IpodSoundInstance forRadio(net.foxglove.icraft.client.radio.LiveRadio radio, @Nullable Vec3 pos,
+                                             float volume, ChannelMode channel, boolean managed) {
+        IpodSoundInstance sound = new IpodSoundInstance(borrowedEvent(), mode -> new PcmAudioStream(radio.openTap(), mode),
+                "radio " + radio.name(), managed, pos, volume, channel, () -> 0, -1);
+        sound.live = true;
+        return sound;
+    }
+
     // borrow a vanilla streamed sound so the engine takes its streaming path;
     // getStream() below swaps in our own audio data
     private static SoundEvent borrowedEvent() {
@@ -269,9 +283,14 @@ public class IpodSoundInstance extends AbstractTickableSoundInstance {
         return stream;
     }
 
-    /** True for a file from the library folder, false for a vanilla disc. */
+    /** True for a file from the library folder (or a radio station), false for a vanilla disc. */
     public boolean isFile() {
         return opener != null;
+    }
+
+    /** True for a radio station: it has no position and no length, and it cannot skip within itself. */
+    public boolean isLive() {
+        return live;
     }
 
     /** A file track whose decoder has run out of samples. */
@@ -388,7 +407,9 @@ public class IpodSoundInstance extends AbstractTickableSoundInstance {
             }
             if (endSeconds >= 0) opened.limitToFrame(Math.round(endSeconds * opened.sampleRate()));
             opened.setBassBoost(net.foxglove.icraft.client.IpodSettings.bassBoost().db()); // the listener's own setting
-            opened.preload(PRELOAD_SECONDS); // so the engine does not decode on its own thread right before it starts
+            // so the engine does not decode on its own thread right before it starts. A radio station has its own
+            // buffer, filled by its own thread (LiveRadio), and must not wait here for seconds of live sound.
+            if (!opened.isLive()) opened.preload(PRELOAD_SECONDS);
             if (!managed) {
                 LOGGER.info("Dock sound {} opened: {} Hz, {} s in, {}", label, opened.sampleRate(), start,
                         positional ? "from a speaker (" + channel + ")" : "in the player's ears");

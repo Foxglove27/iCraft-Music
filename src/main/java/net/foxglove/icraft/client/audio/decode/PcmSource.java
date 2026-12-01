@@ -25,6 +25,11 @@ public interface PcmSource extends Closeable {
     /** Jumps so that the next {@link #read} starts at (or very close to) this sample frame. */
     void seek(long frame) throws IOException;
 
+    /** True for a live stream (internet radio): it has no length, cannot seek and never ends on its own. */
+    default boolean isLive() {
+        return false;
+    }
+
     @Override
     void close() throws IOException;
 }

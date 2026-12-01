@@ -162,6 +162,7 @@ public class LocalMusic {
             Files.createDirectories(musicRoot());
             Files.createDirectories(audiobookRoot());
             Files.createDirectories(podcastRoot());
+            Files.createDirectories(libraryRoot().resolve("radio")); // the radio stations (see RadioStations)
         } catch (IOException e) {
             LOGGER.warn("Could not create the library folders under {}", libraryRoot(), e);
         }
@@ -388,7 +389,7 @@ public class LocalMusic {
     }
 
     /** Sorts "Chapter 2" before "Chapter 10": runs of digits are compared as numbers, the rest ignoring case. */
-    static final Comparator<Path> NATURAL = (a, b) ->
+    public static final Comparator<Path> NATURAL = (a, b) ->
             naturalCompare(a.getFileName().toString(), b.getFileName().toString());
 
     static int naturalCompare(String a, String b) {

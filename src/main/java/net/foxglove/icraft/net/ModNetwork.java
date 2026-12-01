@@ -18,7 +18,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** The messages iCraft sends. Registered on the mod event bus on both sides. */
 @EventBusSubscriber(modid = iCraft.MOD_ID)
 public class ModNetwork {
-    private static final String VERSION = "3";
+    private static final String VERSION = "4"; // 4: DockRadioPayload (0.8.0)
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -26,6 +26,7 @@ public class ModNetwork {
         registrar.playToServer(DockControlPayload.TYPE, DockControlPayload.STREAM_CODEC, ModNetwork::onDockControl);
         registrar.playToServer(EjectDiscPayload.TYPE, EjectDiscPayload.STREAM_CODEC, ModNetwork::onEjectDisc);
         registrar.playToServer(ListeningPayload.TYPE, ListeningPayload.STREAM_CODEC, ModNetwork::onListening);
+        registrar.playToServer(DockRadioPayload.TYPE, DockRadioPayload.STREAM_CODEC, ModNetwork::onDockRadio);
 
         // file sharing
         registrar.playToServer(FileOfferPayload.TYPE, FileOfferPayload.STREAM_CODEC,
@@ -63,6 +64,16 @@ public class ModNetwork {
             if (player.level().isLoaded(message.pos())
                     && player.level().getBlockEntity(message.pos()) instanceof DockBlockEntity dock) {
                 dock.queue(player, message);
+            }
+        });
+    }
+
+    private static void onDockRadio(DockRadioPayload message, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            var player = context.player();
+            if (player.level().isLoaded(message.pos())
+                    && player.level().getBlockEntity(message.pos()) instanceof DockBlockEntity dock) {
+                dock.radio(player, message);
             }
         });
     }

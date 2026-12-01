@@ -6,6 +6,8 @@ import net.foxglove.icraft.block.DockPlayback;
 import net.foxglove.icraft.client.audio.AudioDecoders;
 import net.foxglove.icraft.client.audio.ChannelMode;
 import net.foxglove.icraft.client.audio.DiscAudio;
+import net.foxglove.icraft.client.radio.LiveRadio;
+import net.foxglove.icraft.client.radio.RadioText;
 import net.foxglove.icraft.client.share.SharedFiles;
 import net.foxglove.icraft.net.share.QueueEntry;
 import java.nio.file.Path;
@@ -66,6 +68,8 @@ public final class DockClientPlayer {
         long nextRevive;       // earliest game time to restart sounds the engine dropped
         int revives;           // restarts since the sounds were last all alive
         boolean listening;     // someone else's dock plays (or is paused) and this player is in earshot: the HUD shows it
+        @Nullable
+        LiveRadio radio;       // the station this dock plays here (B20), while its sounds run; closed with them
         long seenAt = Long.MIN_VALUE / 2; // game time of the last tick (a dock in an unloaded chunk stops ticking)
 
         boolean isPlaying() {
@@ -166,7 +170,8 @@ public final class DockClientPlayer {
         }
 
         if (s.sequence != pb.sequence() || !s.playingOutputs.equals(s.outputs)) {
-            log(s, pos, "starting disc " + pb.currentDisc() + " (sequence " + pb.sequence() + ") at "
+            log(s, pos, (dock.getRadio() != null ? "starting the radio station " + dock.getRadio().name()
+                    : "starting disc " + pb.currentDisc()) + " (sequence " + pb.sequence() + ") at "
                     + pb.positionTicks(level.getGameTime()) / 20 + " s on " + s.outputs.size() + " usable speaker(s) of "
                     + dock.getSpeakers().size() + " saved" + (s.outputs.isEmpty() ? ", in the owner's ears" : ""));
             startSounds(level, dock, s, pb);
@@ -191,9 +196,14 @@ public final class DockClientPlayer {
         if (!s.isPlaying() || now - s.startedAt < 40) return;
         SoundManager sounds = Minecraft.getInstance().getSoundManager();
         boolean dead = false;
+        boolean live = false;
         for (SoundInstance sound : s.sounds) {
             if (sounds.isActive(sound)) continue;
-            if (sound instanceof IpodSoundInstance ipod && (ipod.streamEnded() || ipod.streamFailed())) continue; // really over
+            if (sound instanceof IpodSoundInstance ipod && ipod.isLive()) {
+                live = true; // a station never ends by itself: ended means it broke off or changed its format
+            } else if (sound instanceof IpodSoundInstance ipod && (ipod.streamEnded() || ipod.streamFailed())) {
+                continue; // really over
+            }
             dead = true;
         }
         if (!dead) {
@@ -201,7 +211,8 @@ public final class DockClientPlayer {
             return;
         }
         if (now < s.nextRevive) return;
-        s.nextRevive = now + 20L * (1 + Math.min(s.revives, 4));
+        // a station that does not come back is tried again only every 30 s (each try may wait for a timeout)
+        s.nextRevive = now + (live && s.revives >= 2 ? 600L : 20L * (1 + Math.min(s.revives, 4)));
         s.revives++;
         LOGGER.info("Dock at {}: a sound stopped before the disc ended, restarting at {} s (try {})",
                 pos.toShortString(), pb.positionTicks(now) / 20, s.revives);
@@ -294,6 +305,10 @@ public final class DockClientPlayer {
         if (!dock.hasIpod()) return null;
         boolean muted = IpodMute.silences(dock.getIpod().get(ModDataComponents.IPOD_ID.get()));
         DockPlayback pb = dock.getPlayback();
+        if (dock.getRadio() != null && pb != null && pb.isPlaying()) { // a station: its name, and the song this client hears
+            return new Heard(Component.literal(dock.getRadio().name()), RadioText.subtitle(radioOf(dock)), ItemStack.EMPTY,
+                    pb.isPaused(), muted, false, dock.getOwnerName());
+        }
         if (pb == null || !pb.isPlaying()) {
             if (!dock.isExternalPlaying()) return null;
             Player viewer = Minecraft.getInstance().player;
@@ -318,6 +333,12 @@ public final class DockClientPlayer {
                 pb.isPaused(), muted, false, dock.getOwnerName());
     }
 
+    /** The station a dock plays on this client right now (B20), or null (no radio, or out of earshot). */
+    @Nullable
+    public static LiveRadio radioOf(DockBlockEntity dock) {
+        return dock.clientData instanceof State s ? s.radio : null;
+    }
+
     public static boolean hasActiveSounds() {
         for (State s : ALL) {
             if (s.isPlaying()) return true;
@@ -334,6 +355,10 @@ public final class DockClientPlayer {
 
         if (dock.isFilesMode()) {
             startFileSounds(dock, s, pb);
+            return;
+        }
+        if (dock.getRadio() != null) {
+            startRadioSounds(dock, s);
             return;
         }
         List<ItemStack> discs = IpodItem.getDiscs(dock.getIpod());
@@ -431,7 +456,43 @@ public final class DockClientPlayer {
         for (IpodSoundInstance sound : speakers) mc.getSoundManager().play(sound);
     }
 
+    // The dock plays a radio station (B20): this client connects to it itself. All speakers read from one connection,
+    // so they play the same moment. Listeners refuse addresses in their own local network (the owner chose it, not
+    // them); the owner's own client may use one.
+    private static void startRadioSounds(DockBlockEntity dock, State s) {
+        DockBlockEntity.Radio station = dock.getRadio();
+        if (station == null) return;
+        s.radio = LiveRadio.start(station.name(), List.of(station.url()), !s.owned);
+        Minecraft mc = Minecraft.getInstance();
+        if (s.outputs.isEmpty()) { // no speaker: straight into the owner's ears
+            IpodSoundInstance sound = IpodSoundInstance.forRadio(s.radio, null, 1.0F, ChannelMode.STEREO, false);
+            sound.setIpod(dock.getIpod().get(ModDataComponents.IPOD_ID.get()));
+            s.sounds.add(sound);
+            mc.getSoundManager().play(sound);
+            return;
+        }
+        List<IpodSoundInstance> speakers = new ArrayList<>();
+        for (DockOutputs.Output o : s.outputs) {
+            IpodSoundInstance sound = IpodSoundInstance.forRadio(s.radio, o.pos(), o.volume(), o.channel(), false);
+            sound.setIpod(dock.getIpod().get(ModDataComponents.IPOD_ID.get()));
+            s.sounds.add(sound);
+            speakers.add(sound);
+        }
+        // the speakers in earshot start at the same moment (as for discs)
+        net.minecraft.world.phys.Vec3 listener = mc.player != null ? mc.player.position() : net.minecraft.world.phys.Vec3.ZERO;
+        List<IpodSoundInstance> heard = new ArrayList<>();
+        for (int i = 0; i < speakers.size(); i++) {
+            if (DockOutputs.inRange(s.outputs.get(i), listener)) heard.add(speakers.get(i));
+        }
+        IpodSoundInstance.startTogether(heard);
+        for (IpodSoundInstance sound : speakers) mc.getSoundManager().play(sound);
+    }
+
     private static void stopSounds(State s) {
+        if (s.radio != null) { // the station's connection closes with its sounds
+            s.radio.close();
+            s.radio = null;
+        }
         if (s.sounds.isEmpty()) return;
         for (SoundInstance sound : s.sounds) {
             Minecraft.getInstance().getSoundManager().stop(sound);

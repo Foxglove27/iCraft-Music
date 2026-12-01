@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.0]
+
+### Added
+- **Internet radio**: a new Radio row in the iPod's menu plays MP3, AAC and Ogg Vorbis radio streams. Stations come
+  from `.pls`, `.m3u` or `.txt` files in `ipod/radio/` and from the `radioStations` list in the client config; a
+  picture with the station's name is its cover. The song title shows when the station sends it. Next and previous
+  switch stations; pause and play reconnect, so it stays live. A dropped connection reconnects by itself.
+- **Radio at docks**: with `allowDockRadio=true` in the server config (off by default), a station at your dock plays
+  for everybody near it; every listener connects to the station themselves, and addresses in a local network are
+  refused. Without it, a station at your dock plays for you alone.
+- The fullscreen view shows LIVE instead of the time bar while a station plays.
+
 ## [0.7.0]
 
 ### Added

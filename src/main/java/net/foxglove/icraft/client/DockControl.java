@@ -5,11 +5,15 @@ import net.foxglove.icraft.ServerConfig;
 import net.foxglove.icraft.block.DockBlockEntity;
 import net.foxglove.icraft.client.audio.AudiobookProgress;
 import net.foxglove.icraft.client.audio.RecentlyPlayed;
+import net.foxglove.icraft.client.radio.RadioStation;
+import net.foxglove.icraft.client.radio.RadioStations;
+import net.foxglove.icraft.client.radio.RadioText;
 import net.foxglove.icraft.client.share.FileHasher;
 import net.foxglove.icraft.client.share.FileUploader;
 import net.foxglove.icraft.client.share.LocalFileIndex;
 import net.foxglove.icraft.client.share.SavedAlbums;
 import net.foxglove.icraft.net.DockQueuePayload;
+import net.foxglove.icraft.net.DockRadioPayload;
 import net.foxglove.icraft.net.share.QueueEntry;
 import com.mojang.logging.LogUtils;
 import net.minecraft.Util;
@@ -109,6 +113,50 @@ public final class DockControl {
         return i >= 0 && i < meta.items().size() ? meta.items().get(i) : null;
     }
 
+    /** True while the player's dock plays a radio station (B20). */
+    public static boolean isRadio() {
+        DockBlockEntity dock = active();
+        return dock != null && dock.getRadio() != null;
+    }
+
+    /** The address of the station the player's dock plays, or null. */
+    @Nullable
+    public static String radioUrl() {
+        DockBlockEntity dock = active();
+        return dock != null && dock.getRadio() != null ? dock.getRadio().url() : null;
+    }
+
+    /** True if the server lets docks play radio for everybody (B20); else a station plays only for the owner. */
+    public static boolean canPlayRadio() {
+        return ServerConfig.dockRadioEnabled();
+    }
+
+    /**
+     * Plays a radio station through the dock for everybody near it (B20). Only the name and address go to the
+     * server; every listener connects to the station themselves. Stops anything this player plays locally.
+     */
+    public static void playRadio(GlobalPos dock, RadioStation station) {
+        slideArmed = false;
+        IpodPlayer.stop();
+        lastDock = dock;
+        net.foxglove.icraft.client.ClientNet.send(new DockRadioPayload(dock.pos(), station.name(), station.url()));
+    }
+
+    // Next/Previous while the dock plays a station: the neighbouring station of the player's own list
+    private static boolean radioSkip(int step) {
+        DockBlockEntity dock = active();
+        if (dock == null || dock.getRadio() == null || Minecraft.getInstance().level == null) return false;
+        List<RadioStation> stations = RadioStations.all();
+        if (stations.isEmpty()) return true; // nothing to switch to
+        int index = -1;
+        for (int i = 0; i < stations.size() && index < 0; i++) {
+            if (stations.get(i).url().equals(dock.getRadio().url())) index = i;
+        }
+        int next = index < 0 ? 0 : Math.floorMod(index + step, stations.size());
+        playRadio(GlobalPos.of(Minecraft.getInstance().level.dimension(), dock.getBlockPos()), stations.get(next));
+        return true;
+    }
+
     /** True while the dock plays a list of this player's own files. */
     public static boolean isFilesActive() {
         DockBlockEntity dock = active();
@@ -147,6 +195,7 @@ public final class DockControl {
         if (dock == null || mc.level == null) return null;
         DockPlayback pb = dock.getPlayback();
         assert pb != null; // active() only returns a dock that plays
+        if (dock.getRadio() != null) return null; // a station: live, no length
         int index = pb.currentDisc();
         double length;
         if (dock.isFilesMode()) {
@@ -163,12 +212,21 @@ public final class DockControl {
     }
 
     public static Component currentSubtitle() {
+        DockBlockEntity dock = active();
+        if (dock != null && dock.getRadio() != null) return RadioText.subtitle(DockClientPlayer.radioOf(dock));
         FileItem item = currentItem();
         return item != null ? item.album() : Component.translatable("screen.icraft_music.ipod.discs");
     }
 
     @Nullable
     public static Path currentCover() {
+        DockBlockEntity dock = active();
+        if (dock != null && dock.getRadio() != null) { // the station's picture, if it is one of the player's stations
+            for (RadioStation station : RadioStations.all()) {
+                if (station.url().equals(dock.getRadio().url())) return station.cover();
+            }
+            return null;
+        }
         FileItem item = currentItem();
         return item != null ? item.cover() : null;
     }
@@ -554,7 +612,7 @@ public final class DockControl {
     /** Where the current disc is, in seconds (for skipping). */
     public static ItemStack currentDiscStack() {
         DockBlockEntity dock = active();
-        if (dock == null) return ItemStack.EMPTY;
+        if (dock == null || dock.getRadio() != null) return ItemStack.EMPTY;
         var discs = IpodItem.getDiscs(dock.getIpod());
         assert dock.getPlayback() != null;
         int i = dock.getPlayback().currentDisc();
@@ -562,6 +620,8 @@ public final class DockControl {
     }
 
     public static Component currentName() {
+        DockBlockEntity dock = active();
+        if (dock != null && dock.getRadio() != null) return Component.literal(dock.getRadio().name());
         FileItem item = currentItem();
         if (item != null) return item.title();
         return discName(currentDiscStack());
@@ -621,11 +681,13 @@ public final class DockControl {
     }
 
     public static void next() {
+        if (radioSkip(1)) return;
         if (slideSkip(1)) return;
         sendIfActive(DockControlPayload.NEXT, 0);
     }
 
     public static void previous() {
+        if (radioSkip(-1)) return;
         if (slideSkip(-1)) return;
         sendIfActive(DockControlPayload.PREVIOUS, 0);
     }

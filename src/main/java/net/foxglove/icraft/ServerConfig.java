@@ -46,6 +46,12 @@ public class ServerConfig {
             .comment("How many tracks a dock queue may hold (a list is sent in one message, so at most 100)")
             .defineInRange("maxQueueItems", 100, 1, 100);
 
+    public static final ModConfigSpec.BooleanValue ALLOW_DOCK_RADIO = BUILDER
+            .comment("Let players play internet radio at a docking station, so the players near it hear it too. Every",
+                    "listener's game then connects to the station the dock's owner chose (nothing goes through this",
+                    "server). Addresses in a local network are always refused for this.")
+            .define("allowDockRadio", false);
+
     public static final ModConfigSpec.BooleanValue GIVE_MANUAL = BUILDER
             .comment("Give every player one iCraft Manual (a book that explains the mod) the first time they join this world")
             .define("giveManualOnFirstJoin", true);
@@ -53,6 +59,15 @@ public class ServerConfig {
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private ServerConfig() {}
+
+    /** True if radio at docks is switched on (on a client: as the server told it on joining). */
+    public static boolean dockRadioEnabled() {
+        try {
+            return SPEC.isLoaded() && ALLOW_DOCK_RADIO.get();
+        } catch (IllegalStateException e) {
+            return false; // the config is not available (yet)
+        }
+    }
 
     /** True if file sharing is switched on (on a client: as the server told it on joining). */
     public static boolean sharingEnabled() {
