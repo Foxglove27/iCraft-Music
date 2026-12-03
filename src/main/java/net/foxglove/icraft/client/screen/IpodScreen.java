@@ -24,7 +24,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -551,8 +554,30 @@ public class IpodScreen extends Screen {
             case LOOKING -> "screen.icraft_music.computer.looking";
             case UNSUPPORTED -> "screen.icraft_music.computer.unsupported";
             case UNAVAILABLE -> "screen.icraft_music.computer.unavailable";
-            case READY -> "screen.icraft_music.computer.none";
+            // inside a Flatpak launcher (e.g. Prism from Flathub) the sandbox hides the music apps
+            case READY -> ComputerRemote.flatpakId() != null ? "screen.icraft_music.computer.flatpak"
+                    : "screen.icraft_music.computer.none";
         };
+    }
+
+    // Once per game start: in a Flatpak with no app found, the chat gets the command that lets the launcher see the
+    // music apps (a click copies it), since it is too long for the iPod's small display
+    private static boolean flatpakHintSent;
+
+    private static void sendFlatpakHint() {
+        String id = ComputerRemote.flatpakId();
+        Minecraft mc = Minecraft.getInstance();
+        if (flatpakHintSent || id == null || mc.player == null) return;
+        flatpakHintSent = true;
+        // the quotes keep zsh from reading * as a file pattern; bash accepts them too
+        String command = "flatpak override --user --talk-name='org.mpris.MediaPlayer2.*' " + id;
+        Component line = Component.literal(command).withStyle(style -> style.withColor(ChatFormatting.AQUA).withUnderlined(true)
+                .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, command))
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                        Component.translatable("chat.icraft_music.flatpak.copy"))));
+        mc.player.displayClientMessage(Component.translatable("chat.icraft_music.flatpak.intro"), false);
+        mc.player.displayClientMessage(line, false);
+        mc.player.displayClientMessage(Component.translatable("chat.icraft_music.flatpak.restart"), false);
     }
 
     private void searchChanged() {
@@ -677,6 +702,7 @@ public class IpodScreen extends Screen {
         if (page == Page.COMPUTER) { // keep asking the computer while the page is open, and take its latest answer
             ComputerRemote.keepAwake();
             computerApps = ComputerRemote.apps();
+            if (computerApps.isEmpty() && ComputerRemote.state() == ComputerRemote.State.READY) sendFlatpakHint();
         }
         // A single click on the middle button has waited long enough: no second click came, so do it now
         if (pendingActivateAt >= 0 && Util.getMillis() >= pendingActivateAt) {
@@ -959,7 +985,8 @@ public class IpodScreen extends Screen {
         int barY = LIST_Y + ROWS * ROW_H + 1;
         int barW = right - left;
         g.fill(left, barY, left + barW, barY + 2, 0x66000000);
-        g.fill(left, barY, left + (int) (barW * IpodVolume.get()), barY + 2, 0xFFFFFFFF);
+        float volume = IpodVolume.shown(); // in Computer mode the app's; -1 = it cannot be set from here (grey)
+        g.fill(left, barY, left + (int) (barW * Math.max(0, volume)), barY + 2, volume < 0 ? 0x66888888 : 0xFFFFFFFF);
     }
 
     // ---- scrolling of a selected title that does not fit ----
@@ -1428,7 +1455,7 @@ public class IpodScreen extends Screen {
         }
         // Over the wheel: change the volume
         if (Math.hypot(x - WHEEL_X, y - WHEEL_Y) <= WHEEL_R) {
-            IpodVolume.set(IpodVolume.get() + (float) scrollY * 0.05F);
+            IpodVolume.change((float) scrollY * 0.05F);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);

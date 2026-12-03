@@ -223,8 +223,14 @@
   "screen.icraft_music.computer.none": "Nothing playing on this computer. Start music in Spotify, a browser or another player.",
   "screen.icraft_music.computer.unsupported": "The Computer row works on Linux for now. Windows and macOS follow later.",
   "screen.icraft_music.computer.unavailable": "The computer's media controls cannot be reached (no D-Bus session).",
+  "screen.icraft_music.computer.flatpak": "Your launcher runs in a Flatpak sandbox that hides your music apps. The fix is in the chat.",
+  "chat.icraft_music.flatpak.intro": "[iCraft] Your launcher's Flatpak sandbox hides your music apps from the iPod. Run this once in a terminal (click it to copy):",
+  "chat.icraft_music.flatpak.copy": "Click to copy",
+  "chat.icraft_music.flatpak.restart": "Then close the launcher completely and start it again.",
+  "screen.icraft_music.fullscreen.volume_app": "Volume: set it in the app",
+  "screen.icraft_music.fullscreen.playlists": "Playlists",
   "manual.icraft_music.music.computer.title": "Computer",
-  "manual.icraft_music.music.computer.1": "Menu > Computer turns the iPod into a remote for the music app on your computer: Spotify, a browser tab, VLC and others. Pick the app; the wheel, the keys and the fullscreen view then control it, and the screen shows its song and cover.",
+  "manual.icraft_music.music.computer.1": "Menu > Computer turns the iPod into a remote for the music app on your computer: Spotify, a browser tab, VLC and others. Pick the app; the wheel, the keys and the fullscreen view then control it, and the screen shows its song and cover. Scrolling sets the app's own volume (some apps ignore it; the bar then says so), and an app that has playlists lists them on the left of the fullscreen view.",
   "manual.icraft_music.music.computer.2": "The sound comes from the app itself, so only you hear it: not through a dock, not through speakers, and Mute does not silence it. Starting music on the iPod, or the last row Stop remote, ends it.",
-  "manual.icraft_music.music.computer.3": "While the app plays, the game's music stops and the world gets quieter (if the iPod is with you, not in a dock). Switch off Computer counts in the Settings if you listen elsewhere. Linux only for now."
+  "manual.icraft_music.music.computer.3": "While the app plays, the game's music stops and the world gets quieter (if the iPod is with you, not in a dock). Switch off Computer counts in the Settings if you listen elsewhere. Linux only for now. If the launcher runs as a Flatpak (Prism from Flathub, for example), it cannot see your apps at first: the chat then shows the command that lets it."
 }

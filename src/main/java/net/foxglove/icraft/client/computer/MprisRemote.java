@@ -6,6 +6,7 @@ import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder;
 import org.freedesktop.dbus.exceptions.DBusException;
 import org.freedesktop.dbus.interfaces.DBus;
 import org.freedesktop.dbus.interfaces.Properties;
+import org.freedesktop.dbus.types.UInt32;
 import org.freedesktop.dbus.types.Variant;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,6 +27,8 @@ public final class MprisRemote implements MediaRemote {
     private static final String PATH = "/org/mpris/MediaPlayer2";
     private static final String ROOT_INTERFACE = "org.mpris.MediaPlayer2";
     private static final String PLAYER_INTERFACE = "org.mpris.MediaPlayer2.Player";
+    private static final String PLAYLISTS_INTERFACE = "org.mpris.MediaPlayer2.Playlists";
+    private static final int MAX_PLAYLISTS = 200;
 
     private final DBusConnection connection;
     private final DBus bus;
@@ -102,7 +105,8 @@ public final class MprisRemote implements MediaRemote {
         };
         return new NowPlaying(title, artist, album, art.isEmpty() ? null : art, status,
                 micros(player.get("Position")), readAt, length, trackId.isEmpty() ? null : trackId,
-                flag(player.get("CanSeek")), flag(player.get("CanGoNext")), flag(player.get("CanGoPrevious")));
+                flag(player.get("CanSeek")), flag(player.get("CanGoNext")), flag(player.get("CanGoPrevious")),
+                volume(player.get("Volume")));
     }
 
     // a D-Bus value comes wrapped in a Variant (sometimes twice); unwrap it
@@ -137,6 +141,12 @@ public final class MprisRemote implements MediaRemote {
         return seconds >= 0 ? seconds : -1;
     }
 
+    // the volume (a double, 0 to 1, some apps go above); -1 = the app does not say
+    private static double volume(@Nullable Object o) {
+        o = value(o);
+        return o instanceof Number n && n.doubleValue() >= 0 ? Math.min(1.0, n.doubleValue()) : -1;
+    }
+
     private static boolean flag(@Nullable Object o) {
         return value(o) instanceof Boolean b && b;
     }
@@ -168,6 +178,39 @@ public final class MprisRemote implements MediaRemote {
     @Override
     public void setPosition(String appId, String trackId, double seconds) throws DBusException {
         player(appId).SetPosition(new DBusPath(trackId), Math.round(Math.max(0, seconds) * 1_000_000.0));
+    }
+
+    @Override
+    public void setVolume(String appId, double volume) throws DBusException {
+        propertiesOf(appId).Set(PLAYER_INTERFACE, "Volume", new Variant<>(Math.clamp(volume, 0.0, 1.0)));
+    }
+
+    @Override
+    @Nullable
+    public List<Playlist> playlists(String appId) throws DBusException {
+        Map<String, Variant<?>> info;
+        try {
+            info = propertiesOf(appId).GetAll(PLAYLISTS_INTERFACE);
+        } catch (RuntimeException e) {
+            return null; // the app does not offer playlists (D-Bus answers with an error)
+        }
+        long count = value(info.get("PlaylistCount")) instanceof Number n ? n.longValue() : 0;
+        if (count <= 0) return List.of();
+        // the order must be one the app offers: its own ("UserDefined") if it has one, else its first
+        String orderings = text(info.get("Orderings")); // a list, joined as "A, B"
+        String order = orderings.contains("UserDefined") ? "UserDefined"
+                : orderings.isEmpty() ? "Alphabetical" : orderings.split(", ")[0];
+        MprisPlaylists source = connection.getRemoteObject(appId, PATH, MprisPlaylists.class);
+        List<Playlist> list = new ArrayList<>();
+        for (MprisPlaylist p : source.GetPlaylists(new UInt32(0), new UInt32(Math.min(count, MAX_PLAYLISTS)), order, false)) {
+            if (p.id != null && p.name != null && !p.name.isBlank()) list.add(new Playlist(p.id.getPath(), p.name.strip()));
+        }
+        return list;
+    }
+
+    @Override
+    public void playPlaylist(String appId, String playlistId) throws DBusException {
+        connection.getRemoteObject(appId, PATH, MprisPlaylists.class).ActivatePlaylist(new DBusPath(playlistId));
     }
 
     @Override

@@ -63,8 +63,11 @@ Menu > Computer lists the music apps running on your computer (Spotify, Firefox 
 
 - The sound comes from the app, not from Minecraft: only you hear it, never through a dock or speakers, and Mute does not silence it.
 - Starting music on the iPod, or the last row **Stop remote**, ends it; the app plays on.
+- Scrolling over the wheel, the arrow keys and the fullscreen volume bar set the **app's own volume**. Some apps (most browsers) ignore that; the bar then reads "Volume: set it in the app".
+- An app that offers its **playlists** to the system (Rhythmbox, Strawberry and others; not Spotify or browsers) lists them on the left of the fullscreen view; a click plays one.
 - While the app plays, the game's music stops and, while the iPod is in your inventory (not in a dock), the world gets quieter and others see headphones on you. Settings > Computer counts switches this off.
 - **Linux only for now** (MPRIS over D-Bus, through the bundled dbus-java library). Windows and macOS follow in a later version. Covers from the internet (Spotify) are kept in `icraft_music-computer-covers` in the game folder (the last 20).
+- **Flatpak launchers** (for example Prism from Flathub) keep the game in a sandbox that hides the music apps, so the Computer page stays empty. The iPod then says so and puts the fix into the chat (click to copy). Run it once in a terminal and restart the launcher: `flatpak override --user --talk-name='org.mpris.MediaPlayer2.*' org.prismlauncher.PrismLauncher` (use your launcher's Flatpak id instead of Prism's).
 
 ### Extra folders and network shares
 

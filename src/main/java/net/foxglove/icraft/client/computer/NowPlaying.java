@@ -10,10 +10,11 @@ import org.jetbrains.annotations.Nullable;
  * @param readAtNanos     {@link System#nanoTime()} at that moment, to move the position on while it plays
  * @param lengthSeconds   the track's length (-1 = unknown, e.g. a live stream in a browser)
  * @param trackId         the app's id for the track, needed to jump to a position (null = none)
+ * @param volume          the app's own volume, 0 to 1 (-1 = it does not say)
  */
 public record NowPlaying(String title, String artist, String album, @Nullable String artUrl, Status status,
                          double positionSeconds, long readAtNanos, double lengthSeconds, @Nullable String trackId,
-                         boolean canSeek, boolean canNext, boolean canPrevious) {
+                         boolean canSeek, boolean canNext, boolean canPrevious, double volume) {
 
     public enum Status { PLAYING, PAUSED, STOPPED }
 

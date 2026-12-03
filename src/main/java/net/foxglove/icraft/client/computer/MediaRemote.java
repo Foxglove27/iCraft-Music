@@ -1,5 +1,7 @@
 package net.foxglove.icraft.client.computer;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 
 /**
@@ -26,6 +28,16 @@ public interface MediaRemote extends AutoCloseable {
 
     /** Jumps to this second of the track {@code trackId} (the app ignores it if another track plays by now). */
     void setPosition(String appId, String trackId, double seconds) throws Exception;
+
+    /** Sets the app's own volume (0 to 1). Some apps ignore it. */
+    void setVolume(String appId, double volume) throws Exception;
+
+    /** The app's playlists; empty when it has none, null when it does not offer playlists at all. */
+    @Nullable
+    List<Playlist> playlists(String appId) throws Exception;
+
+    /** Starts one of the app's playlists (an id from {@link #playlists}). */
+    void playPlaylist(String appId, String playlistId) throws Exception;
 
     /** Lets go of the connection. Never throws. */
     @Override

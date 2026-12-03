@@ -7,6 +7,8 @@ import net.foxglove.icraft.client.IpodSettings;
 import net.foxglove.icraft.client.IpodVolume;
 import net.foxglove.icraft.client.audio.CoverArt;
 import net.foxglove.icraft.client.audio.Wallpaper;
+import net.foxglove.icraft.client.computer.ComputerRemote;
+import net.foxglove.icraft.client.computer.Playlist;
 import net.foxglove.icraft.item.IpodColor;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -42,6 +44,7 @@ public class IpodFullscreenScreen extends Screen {
     private static final int PICK_ROWS = 6;          // pictures shown at once in the picker (the rest scroll)
     private static final int PICK_H = 18;            // a picker row: a 16 px thumbnail and its name
     private static final int RECENT_ROWS = 6;        // Recently played rows shown at once, each PICK_H tall
+    private static final int PLAYLIST_ROWS = 12;     // the computer app's playlists shown at once (the rest scroll)
 
     // Holding previous / next skips within the song, a quick click changes track (like the click wheel)
     private enum Hold { NONE, PREVIOUS, NEXT }
@@ -59,6 +62,7 @@ public class IpodFullscreenScreen extends Screen {
     private int volumeX, volumeY, volumeW;
     private int pickX, pickW, panelX, panelW;
     private int recentX, recentW;
+    private int playlistsX, playlistsY, playlistsW;
 
     private long lastTopClick = -1;
 
@@ -75,6 +79,9 @@ public class IpodFullscreenScreen extends Screen {
     // ---- Recently played (top right, left of the picker; its panel opens where the picker's does) ----
     private boolean recentOpen;
     private int recentScroll;
+
+    // ---- the computer app's playlists (B21, left, under the search box; only for apps that offer them) ----
+    private int playlistScroll;
 
     // ---- hold to skip ----
     private Hold hold = Hold.NONE;
@@ -131,6 +138,10 @@ public class IpodFullscreenScreen extends Screen {
         // the Recently played button left of the picker button
         recentW = this.font.width(recentLabel()) + 10;
         recentX = pickX - recentW - 4;
+        // the playlist panel on the left, under the search box
+        playlistsX = 6;
+        playlistsW = Math.min(150, this.width / 4);
+        playlistsY = 3 + BAR_H + 6;
 
         // the search box in the top left corner. init() runs again on a resize and throws the old widgets away,
         // so the typed text is carried over into the new box.
@@ -208,6 +219,7 @@ public class IpodFullscreenScreen extends Screen {
         // the drop-down panels last, so they lie on top of everything (also above a disc item: z 400)
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
+        drawPlaylists(g, mouseX, mouseY);
         drawResults(g, mouseX, mouseY);
         drawPicker(g, mouseX, mouseY);
         drawRecent(g, mouseX, mouseY);
@@ -412,10 +424,12 @@ public class IpodFullscreenScreen extends Screen {
     }
 
     private void drawVolume(GuiGraphics g) {
-        Component label = Component.translatable("screen.icraft_music.fullscreen.volume");
+        float volume = IpodVolume.shown(); // in Computer mode the app's own; -1 = it cannot be set from here
+        Component label = Component.translatable(volume < 0 ? "screen.icraft_music.fullscreen.volume_app"
+                : "screen.icraft_music.fullscreen.volume");
         g.drawCenteredString(this.font, label, this.width / 2, volumeY - 10, 0xFF888888);
-        g.fill(volumeX, volumeY, volumeX + volumeW, volumeY + 3, 0x66FFFFFF);
-        g.fill(volumeX, volumeY, volumeX + (int) (volumeW * IpodVolume.get()), volumeY + 3, 0xFFFFFFFF);
+        g.fill(volumeX, volumeY, volumeX + volumeW, volumeY + 3, volume < 0 ? 0x33FFFFFF : 0x66FFFFFF);
+        if (volume >= 0) g.fill(volumeX, volumeY, volumeX + (int) (volumeW * volume), volumeY + 3, 0xFFFFFFFF);
     }
 
     // ---- the search results, a list below the search box ----
@@ -629,7 +643,59 @@ public class IpodFullscreenScreen extends Screen {
     }
 
     private boolean overPanel(double mouseX, double mouseY) {
-        return overResults(mouseX, mouseY) || overPicker(mouseX, mouseY) || overRecent(mouseX, mouseY);
+        return overResults(mouseX, mouseY) || overPicker(mouseX, mouseY) || overRecent(mouseX, mouseY)
+                || overPlaylists(mouseX, mouseY);
+    }
+
+    // ---- the computer app's playlists (B21): a list on the left, only when the app offers playlists ----
+
+    // the playlists to show: none outside Computer mode, while the search results lie in the same place, or when
+    // the app offers none
+    private List<Playlist> shownPlaylists() {
+        if (!IpodPlayer.isComputer() || resultsShown()) return List.of();
+        List<Playlist> list = ComputerRemote.playlists();
+        return list != null ? list : List.of();
+    }
+
+    private int playlistRowsShown() {
+        return Math.min(PLAYLIST_ROWS, shownPlaylists().size());
+    }
+
+    // the panel: a header line, then the rows
+    private int playlistsH() {
+        return 12 + playlistRowsShown() * RESULT_H + 2;
+    }
+
+    private void drawPlaylists(GuiGraphics g, int mouseX, int mouseY) {
+        List<Playlist> list = shownPlaylists();
+        if (list.isEmpty()) return;
+        int x = playlistsX, y = playlistsY, w = playlistsW;
+        g.fill(x, y, x + w, y + playlistsH(), 0xC0202024);
+        g.drawString(this.font, fit(Component.translatable("screen.icraft_music.fullscreen.playlists").getString(), w - 6),
+                x + 3, y + 2, 0xFF888888, false);
+        int hovered = playlistAt(mouseX, mouseY);
+        for (int row = 0; row < playlistRowsShown(); row++) {
+            int index = playlistScroll + row;
+            if (index >= list.size()) break;
+            int rowY = y + 12 + row * RESULT_H;
+            if (index == hovered) g.fill(x + 1, rowY, x + w - 1, rowY + RESULT_H, accent);
+            g.drawString(this.font, fit(list.get(index).name(), w - 6), x + 3, rowY + 2, 0xFFFFFFFF, false);
+        }
+    }
+
+    // the playlist under the mouse, or -1
+    private int playlistAt(double mouseX, double mouseY) {
+        List<Playlist> list = shownPlaylists();
+        int y = playlistsY + 12;
+        if (list.isEmpty() || mouseX < playlistsX || mouseX >= playlistsX + playlistsW
+                || mouseY < y || mouseY >= y + playlistRowsShown() * RESULT_H) return -1;
+        int index = playlistScroll + (int) ((mouseY - y) / RESULT_H);
+        return index < list.size() ? index : -1;
+    }
+
+    private boolean overPlaylists(double mouseX, double mouseY) {
+        return !shownPlaylists().isEmpty() && mouseX >= playlistsX && mouseX < playlistsX + playlistsW
+                && mouseY >= playlistsY && mouseY < playlistsY + playlistsH();
     }
 
     private static String formatTime(double seconds) {
@@ -716,6 +782,7 @@ public class IpodFullscreenScreen extends Screen {
 
     @Override
     public void tick() {
+        if (IpodPlayer.isComputer()) ComputerRemote.wantPlaylists(); // keeps the app's playlists fresh (B21)
         // previous or next held down: skip back or ahead 10 seconds every 400 ms, after the first 400 ms
         if (hold != Hold.NONE && IpodPlayer.canSkipSeconds()) {
             long now = Util.getMillis();
@@ -744,6 +811,13 @@ public class IpodFullscreenScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
         assert search != null;
+
+        // 0) a playlist of the computer's app (left; only shown in Computer mode, never under another panel)
+        int playlist = playlistAt(mouseX, mouseY);
+        if (playlist >= 0) {
+            ComputerRemote.playPlaylist(shownPlaylists().get(playlist).id());
+            return true;
+        }
 
         // 1) the open panels and the picker button come first: they lie on top of everything else
         if (onPickerButton(mouseX, mouseY)) {
@@ -828,7 +902,7 @@ public class IpodFullscreenScreen extends Screen {
 
         // 6) a click on the volume bar (or a little above or below it) sets the volume there
         if (mouseX >= volumeX && mouseX <= volumeX + volumeW && mouseY >= volumeY - 4 && mouseY <= volumeY + 7) {
-            IpodVolume.set((float) ((mouseX - volumeX) / volumeW));
+            IpodVolume.setShown((float) ((mouseX - volumeX) / volumeW));
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
@@ -858,7 +932,11 @@ public class IpodFullscreenScreen extends Screen {
             recentScroll = Mth.clamp(recentScroll + step, 0, Math.max(0, recentRows().size() - RECENT_ROWS));
             return true;
         }
-        IpodVolume.set(IpodVolume.get() + (float) scrollY * 0.05F); // anywhere else: the volume, like over the wheel
+        if (overPlaylists(mouseX, mouseY)) {
+            playlistScroll = Mth.clamp(playlistScroll + step, 0, Math.max(0, shownPlaylists().size() - PLAYLIST_ROWS));
+            return true;
+        }
+        IpodVolume.change((float) scrollY * 0.05F); // anywhere else: the volume, like over the wheel
         return true;
     }
 
@@ -894,8 +972,8 @@ public class IpodFullscreenScreen extends Screen {
             case GLFW.GLFW_KEY_RIGHT -> {
                 if (hold == Hold.NONE) startHold(Hold.NEXT);
             }
-            case GLFW.GLFW_KEY_UP -> IpodVolume.set(IpodVolume.get() + 0.05F);
-            case GLFW.GLFW_KEY_DOWN -> IpodVolume.set(IpodVolume.get() - 0.05F);
+            case GLFW.GLFW_KEY_UP -> IpodVolume.change(0.05F);
+            case GLFW.GLFW_KEY_DOWN -> IpodVolume.change(-0.05F);
             default -> {
                 return super.keyPressed(keyCode, scanCode, modifiers); // Esc ends up in onClose()
             }

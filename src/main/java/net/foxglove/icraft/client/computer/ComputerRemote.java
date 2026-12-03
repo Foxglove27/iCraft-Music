@@ -43,6 +43,9 @@ public final class ComputerRemote {
 
     private record Snapshot(State state, List<MediaApp> apps) {}
 
+    // the playlists of one app (null list = it offers none), and when they were read
+    private record PlaylistSnapshot(String appId, @Nullable List<Playlist> playlists, long readAt) {}
+
     @FunctionalInterface
     private interface Action {
         void run(MediaRemote remote, String appId) throws Exception;
@@ -60,12 +63,35 @@ public final class ComputerRemote {
     private static volatile String lastPlayingId; // the app that played last (automatic choice when none plays)
     private static volatile long wantedAt = System.nanoTime();
 
+    // ---- volume: the last value asked for, applied by the worker once per round (scrolling asks many times) ----
+    private static final long VOLUME_HOLD_NANOS = TimeUnit.MILLISECONDS.toNanos(1500);
+    private static volatile double wantedVolume = -1;   // -1 = nothing to send
+    private static volatile double shownVolume = -1;    // what the bar shows right after a change
+    private static volatile double volumeBefore = -1;   // what the app reported before the change
+    private static volatile long volumeChangedAt;
+    @Nullable
+    private static volatile String volumeAppId;
+    private static final Set<String> IGNORES_VOLUME = ConcurrentHashMap.newKeySet(); // apps that did not follow
+
+    // ---- playlists (fullscreen view): read for the current app while the view asks for them ----
+    private static final long PLAYLIST_REFRESH_NANOS = TimeUnit.SECONDS.toNanos(5);
+    @Nullable
+    private static volatile PlaylistSnapshot playlistSnapshot;
+    private static volatile long playlistsWantedAt;
+
     private static final LinkedBlockingQueue<Command> COMMANDS = new LinkedBlockingQueue<>();
     private static final Object LOCK = new Object();
     private static Thread worker; // guarded by LOCK
     private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 
     private ComputerRemote() {}
+
+    /** The Flatpak app id when the game runs inside a Flatpak sandbox (e.g. a Prism Flatpak), else null. */
+    @Nullable
+    public static String flatpakId() {
+        String id = System.getenv("FLATPAK_ID");
+        return id == null || id.isBlank() ? null : id;
+    }
 
     /** True on the systems this version supports (Linux for now; Windows and macOS come later). */
     public static boolean supported() {
@@ -232,6 +258,55 @@ public final class ComputerRemote {
         return stack != null && stack.getItem() instanceof IpodItem item ? item.getColor() : null;
     }
 
+    // ---- volume ----
+
+    /**
+     * The app's own volume for the bar (0 to 1), or -1 when it cannot be set from here: the app does not tell its
+     * volume, or it did not follow the last change (some apps ignore it). Right after a change the new value.
+     */
+    public static double volume() {
+        MediaApp app = current();
+        if (app == null || IGNORES_VOLUME.contains(app.id())) return -1;
+        if (app.id().equals(volumeAppId) && System.nanoTime() - volumeChangedAt < VOLUME_HOLD_NANOS) return shownVolume;
+        return app.now().volume();
+    }
+
+    /** Sets the app's own volume (the wheel's scroll, the fullscreen bar). Ignored when {@link #volume()} is -1. */
+    public static void setVolume(double volume) {
+        MediaApp app = current();
+        if (!active || app == null || volume() < 0) return;
+        double v = Math.clamp(volume, 0.0, 1.0);
+        if (!app.id().equals(volumeAppId) || System.nanoTime() - volumeChangedAt >= VOLUME_HOLD_NANOS) {
+            volumeBefore = app.now().volume(); // the value to compare with once the change had time to arrive
+        }
+        volumeAppId = app.id();
+        shownVolume = v;
+        wantedVolume = v;
+        volumeChangedAt = System.nanoTime();
+        COMMANDS.add(new Command(app.id(), (remote, id) -> {})); // an empty slip wakes the worker at once
+        keepAwake();
+    }
+
+    // ---- playlists (fullscreen view) ----
+
+    /** The fullscreen view is open in Computer mode: keep the current app's playlists fresh. Every tick. */
+    public static void wantPlaylists() {
+        playlistsWantedAt = System.nanoTime();
+        keepAwake();
+    }
+
+    /** The current app's playlists: null when it offers none (or they are not read yet), else the list. */
+    @Nullable
+    public static List<Playlist> playlists() {
+        MediaApp app = current();
+        PlaylistSnapshot snap = playlistSnapshot;
+        return app != null && snap != null && snap.appId().equals(app.id()) ? snap.playlists() : null;
+    }
+
+    public static void playPlaylist(String playlistId) {
+        send((remote, id) -> remote.playPlaylist(id, playlistId));
+    }
+
     // ---- the buttons (queued for the worker) ----
 
     public static void playPause() {
@@ -308,7 +383,9 @@ public final class ComputerRemote {
                     Thread.sleep(150); // give the app a moment, then show what changed
                 }
                 try {
+                    applyVolume(remote);
                     update(remote.poll());
+                    readPlaylists(remote);
                 } catch (Throwable e) {
                     report("poll", "Lost the connection to the computer's media controls: " + e);
                     remote.close();
@@ -327,6 +404,36 @@ public final class ComputerRemote {
         }
     }
 
+    // sends the last volume asked for (if any); a failure only means this app does not take it
+    private static void applyVolume(MediaRemote remote) {
+        double v = wantedVolume;
+        String id = volumeAppId;
+        if (v < 0 || id == null) return;
+        wantedVolume = -1;
+        try {
+            remote.setVolume(id, v);
+        } catch (Exception e) {
+            IGNORES_VOLUME.add(id);
+            LOGGER.debug("Volume for {} failed", id, e);
+        }
+    }
+
+    // reads the current app's playlists when the fullscreen view wants them: at once for a new app, then every 5 s
+    private static void readPlaylists(MediaRemote remote) {
+        if (System.nanoTime() - playlistsWantedAt > TimeUnit.SECONDS.toNanos(2)) return; // nobody looks
+        MediaApp app = current();
+        if (app == null) return;
+        PlaylistSnapshot snap = playlistSnapshot;
+        if (snap != null && snap.appId().equals(app.id()) && System.nanoTime() - snap.readAt() < PLAYLIST_REFRESH_NANOS) return;
+        List<Playlist> list;
+        try {
+            list = remote.playlists(app.id());
+        } catch (Exception e) {
+            list = null; // treated like an app without playlists
+        }
+        playlistSnapshot = new PlaylistSnapshot(app.id(), list == null ? null : List.copyOf(list), System.nanoTime());
+    }
+
     private static void update(List<MediaApp> apps) {
         snapshot = new Snapshot(State.READY, List.copyOf(apps));
         String fixed = fixedId;
@@ -338,6 +445,17 @@ public final class ComputerRemote {
                 lastPlayingId = app.id();
                 break;
             }
+        }
+        // a volume change that had time to arrive but the app still reports the old value: it ignores us
+        String volumeId = volumeAppId;
+        if (volumeId != null && wantedVolume < 0 && System.nanoTime() - volumeChangedAt >= VOLUME_HOLD_NANOS
+                && Math.abs(shownVolume - volumeBefore) > 0.02) {
+            for (MediaApp app : apps) {
+                if (app.id().equals(volumeId) && Math.abs(app.now().volume() - volumeBefore) <= 0.001) {
+                    IGNORES_VOLUME.add(volumeId);
+                }
+            }
+            volumeAppId = null; // checked once
         }
     }
 

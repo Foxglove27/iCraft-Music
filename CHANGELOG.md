@@ -9,6 +9,10 @@
   sound comes from the app itself, so only you hear it. Linux only for now; Windows and macOS follow.
 - While the computer's app plays, the game's music stops and, with the iPod in your inventory, the world gets quieter
   and others see headphones on you. A new setting, **Computer counts**, switches that off.
+- Scrolling and the volume bar set the computer app's own volume; apps that ignore it are marked "set it in the app".
+- Apps that offer playlists (Rhythmbox, Strawberry, ...) show them on the left of the fullscreen view; a click plays one.
+- In a Flatpak launcher (such as Prism from Flathub) the Computer page explains why it finds no apps and puts the
+  command that fixes it into the chat.
 
 ## [0.8.0]
 
