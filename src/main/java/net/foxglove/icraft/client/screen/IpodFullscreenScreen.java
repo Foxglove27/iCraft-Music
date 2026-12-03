@@ -7,8 +7,12 @@ import net.foxglove.icraft.client.IpodSettings;
 import net.foxglove.icraft.client.IpodVolume;
 import net.foxglove.icraft.client.audio.CoverArt;
 import net.foxglove.icraft.client.audio.Wallpaper;
+import net.foxglove.icraft.client.computer.ComputerCovers;
 import net.foxglove.icraft.client.computer.ComputerRemote;
+import net.foxglove.icraft.client.computer.MediaApp;
+import net.foxglove.icraft.client.computer.NowPlaying;
 import net.foxglove.icraft.client.computer.Playlist;
+import net.foxglove.icraft.client.radio.RadioStation;
 import net.foxglove.icraft.item.IpodColor;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -45,6 +49,7 @@ public class IpodFullscreenScreen extends Screen {
     private static final int PICK_H = 18;            // a picker row: a 16 px thumbnail and its name
     private static final int RECENT_ROWS = 6;        // Recently played rows shown at once, each PICK_H tall
     private static final int PLAYLIST_ROWS = 12;     // the computer app's playlists shown at once (the rest scroll)
+    private static final int CORNER_ROWS = 6;        // Radio and Computer rows shown at once, each PICK_H tall
 
     // Holding previous / next skips within the song, a quick click changes track (like the click wheel)
     private enum Hold { NONE, PREVIOUS, NEXT }
@@ -62,7 +67,8 @@ public class IpodFullscreenScreen extends Screen {
     private int volumeX, volumeY, volumeW;
     private int pickX, pickW, panelX, panelW;
     private int recentX, recentW;
-    private int playlistsX, playlistsY, playlistsW;
+    private int playlistsX, playlistsW;
+    private int cornerY, radioX, radioW, computerX, computerW; // the Radio and Computer buttons, bottom right
 
     private long lastTopClick = -1;
 
@@ -80,8 +86,13 @@ public class IpodFullscreenScreen extends Screen {
     private boolean recentOpen;
     private int recentScroll;
 
-    // ---- the computer app's playlists (B21, left, under the search box; only for apps that offer them) ----
+    // ---- the computer app's playlists (B21, bottom left, away from the search box; only for apps that offer them) ----
     private int playlistScroll;
+
+    // ---- Radio and Computer (bottom right; their panels open upwards, only one panel of all is open) ----
+    private boolean radioOpen, computerOpen;
+    private int radioScroll, computerScroll;
+    private List<RadioStation> stations = List.of(); // read from the iPod screen when the Radio panel opens
 
     // ---- hold to skip ----
     private Hold hold = Hold.NONE;
@@ -138,10 +149,15 @@ public class IpodFullscreenScreen extends Screen {
         // the Recently played button left of the picker button
         recentW = this.font.width(recentLabel()) + 10;
         recentX = pickX - recentW - 4;
-        // the playlist panel on the left, under the search box
+        // the playlist panel in the bottom left corner (its top depends on its height: playlistsY())
         playlistsX = 6;
         playlistsW = Math.min(150, this.width / 4);
-        playlistsY = 3 + BAR_H + 6;
+        // the Radio and Computer buttons in the bottom right corner, Computer on the far right
+        cornerY = this.height - BAR_H - 3;
+        computerW = this.font.width(computerLabel()) + 10;
+        computerX = this.width - computerW - 6;
+        radioW = this.font.width(radioLabel()) + 10;
+        radioX = computerX - radioW - 4;
 
         // the search box in the top left corner. init() runs again on a resize and throws the old widgets away,
         // so the typed text is carried over into the new box.
@@ -163,6 +179,14 @@ public class IpodFullscreenScreen extends Screen {
 
     private Component recentLabel() {
         return Component.translatable("screen.icraft_music.fullscreen.recent").append(" ▾");
+    }
+
+    private Component radioLabel() {
+        return Component.translatable("screen.icraft_music.fullscreen.radio").append(" ▴"); // a small ▴: opens upwards
+    }
+
+    private Component computerLabel() {
+        return Component.translatable("screen.icraft_music.fullscreen.computer").append(" ▴");
     }
 
     // =====================================================================
@@ -215,6 +239,7 @@ public class IpodFullscreenScreen extends Screen {
             drawButtons(g, mouseX, mouseY);
         }
         drawVolume(g);
+        drawCornerButtons(g, mouseX, mouseY);
 
         // the drop-down panels last, so they lie on top of everything (also above a disc item: z 400)
         g.pose().pushPose();
@@ -223,6 +248,8 @@ public class IpodFullscreenScreen extends Screen {
         drawResults(g, mouseX, mouseY);
         drawPicker(g, mouseX, mouseY);
         drawRecent(g, mouseX, mouseY);
+        drawRadio(g, mouseX, mouseY);
+        drawComputer(g, mouseX, mouseY);
         g.pose().popPose();
 
         drawButtonTooltip(g, mouseX, mouseY);
@@ -644,13 +671,183 @@ public class IpodFullscreenScreen extends Screen {
 
     private boolean overPanel(double mouseX, double mouseY) {
         return overResults(mouseX, mouseY) || overPicker(mouseX, mouseY) || overRecent(mouseX, mouseY)
-                || overPlaylists(mouseX, mouseY);
+                || overPlaylists(mouseX, mouseY) || overRadio(mouseX, mouseY) || overComputer(mouseX, mouseY);
     }
 
-    // ---- the computer app's playlists (B21): a list on the left, only when the app offers playlists ----
+    // ---- Radio and Computer (B20, B21): two buttons in the bottom right corner, their lists open upwards ----
+
+    private void drawCornerButtons(GuiGraphics g, int mouseX, int mouseY) {
+        boolean overRadio = onRadioButton(mouseX, mouseY);
+        g.fill(radioX, cornerY, radioX + radioW, cornerY + BAR_H, overRadio || radioOpen ? accent : 0x40FFFFFF);
+        g.drawCenteredString(this.font, radioLabel(), radioX + radioW / 2, cornerY + (BAR_H - 8) / 2, 0xFFFFFFFF);
+        boolean overComputer = onComputerButton(mouseX, mouseY);
+        g.fill(computerX, cornerY, computerX + computerW, cornerY + BAR_H, overComputer || computerOpen ? accent : 0x40FFFFFF);
+        g.drawCenteredString(this.font, computerLabel(), computerX + computerW / 2, cornerY + (BAR_H - 8) / 2, 0xFFFFFFFF);
+    }
+
+    private boolean onRadioButton(double mouseX, double mouseY) {
+        return mouseX >= radioX && mouseX < radioX + radioW && mouseY >= cornerY && mouseY < cornerY + BAR_H;
+    }
+
+    private boolean onComputerButton(double mouseX, double mouseY) {
+        return mouseX >= computerX && mouseX < computerX + computerW && mouseY >= cornerY && mouseY < cornerY + BAR_H;
+    }
+
+    // how many rows of a corner panel fit: up to CORNER_ROWS, and never higher than the room above the buttons
+    private int cornerRowsShown(int rows) {
+        int room = Math.max(1, (cornerY - 1 - TOP_STRIP - 2) / PICK_H);
+        return Math.min(rows, Math.min(CORNER_ROWS, room));
+    }
+
+    // a corner panel's height: its rows, or the text it shows instead when it has none, broken into lines
+    private int cornerPanelH(int rows, Component emptyText) {
+        if (rows == 0) return this.font.split(emptyText, panelW - 6).size() * 10 + 4;
+        return cornerRowsShown(rows) * PICK_H + 2;
+    }
+
+    // the top of a corner panel: it ends just above the buttons
+    private int cornerPanelY(int rows, Component emptyText) {
+        return cornerY - 1 - cornerPanelH(rows, emptyText);
+    }
+
+    private void drawEmptyText(GuiGraphics g, Component text, int x, int y) {
+        int lineY = y + 3;
+        for (FormattedCharSequence line : this.font.split(text, panelW - 6)) {
+            g.drawString(this.font, line, x + 3, lineY, 0xFFAAAAAA, false);
+            lineY += 10;
+        }
+    }
+
+    // a 16 px thumbnail at the start of a row: CoverArt reads it in the background (grey until ready, or without one)
+    private void drawThumb(GuiGraphics g, @Nullable Path picture, int x, int y) {
+        ResourceLocation thumb = picture != null ? CoverArt.get(picture) : null;
+        if (thumb != null) {
+            g.blit(thumb, x, y, 16, 16, 0, 0, CoverArt.SIZE, CoverArt.SIZE, CoverArt.SIZE, CoverArt.SIZE);
+        } else {
+            g.fill(x, y, x + 16, y + 16, 0xFF3A3A3A);
+        }
+    }
+
+    // the row under the mouse in a corner panel with this many rows and this scroll, or -1
+    private int cornerRowAt(double mouseX, double mouseY, int rows, int scroll, Component emptyText) {
+        if (rows == 0) return -1;
+        int y = cornerPanelY(rows, emptyText) + 1;
+        if (mouseX < panelX || mouseX >= panelX + panelW || mouseY < y || mouseY >= y + cornerRowsShown(rows) * PICK_H) return -1;
+        int index = scroll + (int) ((mouseY - y) / PICK_H);
+        return index < rows ? index : -1;
+    }
+
+    private boolean overCornerPanel(double mouseX, double mouseY, int rows, Component emptyText) {
+        int y = cornerPanelY(rows, emptyText);
+        return mouseX >= panelX && mouseX < panelX + panelW && mouseY >= y && mouseY < y + cornerPanelH(rows, emptyText);
+    }
+
+    // -- Radio: the stations of ipod/radio/ and the config (the iPod screen behind this one reads and plays them) --
+
+    private Component noRadioText() {
+        return Component.translatable("screen.icraft_music.ipod.no_radio");
+    }
+
+    private void drawRadio(GuiGraphics g, int mouseX, int mouseY) {
+        if (!radioOpen) return;
+        int x = panelX, y = cornerPanelY(stations.size(), noRadioText()), w = panelW;
+        g.fill(x, y, x + w, y + cornerPanelH(stations.size(), noRadioText()), 0xF0202024);
+        if (stations.isEmpty()) {
+            drawEmptyText(g, noRadioText(), x, y);
+            return;
+        }
+        String playing = IpodPlayer.playingStationUrl();
+        int hovered = radioAt(mouseX, mouseY);
+        for (int row = 0; row < cornerRowsShown(stations.size()); row++) {
+            int index = radioScroll + row;
+            if (index >= stations.size()) break;
+            RadioStation station = stations.get(index);
+            int rowY = y + 1 + row * PICK_H;
+            if (index == hovered) g.fill(x + 1, rowY, x + w - 1, rowY + PICK_H, accent);
+            drawThumb(g, station.cover(), x + 2, rowY + 1);
+            int textY = rowY + (PICK_H - 8) / 2;
+            int room = w - 24;
+            if (station.url().equals(playing)) { // "On air" on the right of the one that plays
+                String onAir = Component.translatable("screen.icraft_music.radio.on_air").getString();
+                int onAirW = this.font.width(onAir);
+                g.drawString(this.font, onAir, x + w - 3 - onAirW, textY, index == hovered ? 0xFFFFFFFF : 0xFFAAAAAA, false);
+                room -= onAirW + 3;
+            }
+            g.drawString(this.font, fit(station.name(), room), x + 21, textY, 0xFFFFFFFF, false);
+        }
+    }
+
+    private int radioAt(double mouseX, double mouseY) {
+        return radioOpen ? cornerRowAt(mouseX, mouseY, stations.size(), radioScroll, noRadioText()) : -1;
+    }
+
+    private boolean overRadio(double mouseX, double mouseY) {
+        return radioOpen && overCornerPanel(mouseX, mouseY, stations.size(), noRadioText());
+    }
+
+    // -- Computer: the music apps found on the computer, read live (the iPod screen's tick sleeps under this view) --
+
+    private List<MediaApp> computerApps() {
+        return ComputerRemote.apps();
+    }
+
+    // the apps, then "Stop remote" while Computer mode is on
+    private int computerRows() {
+        return computerApps().size() + (ComputerRemote.isActive() ? 1 : 0);
+    }
+
+    private Component noComputerText() {
+        return Component.translatable(IpodScreen.computerEmptyKey());
+    }
+
+    private void drawComputer(GuiGraphics g, int mouseX, int mouseY) {
+        if (!computerOpen) return;
+        List<MediaApp> apps = computerApps();
+        int rows = computerRows();
+        int x = panelX, y = cornerPanelY(rows, noComputerText()), w = panelW;
+        g.fill(x, y, x + w, y + cornerPanelH(rows, noComputerText()), 0xF0202024);
+        if (rows == 0) {
+            drawEmptyText(g, noComputerText(), x, y);
+            return;
+        }
+        MediaApp controlled = ComputerRemote.isActive() ? ComputerRemote.current() : null;
+        int hovered = computerAt(mouseX, mouseY);
+        for (int row = 0; row < cornerRowsShown(rows); row++) {
+            int index = computerScroll + row;
+            if (index >= rows) break;
+            int rowY = y + 1 + row * PICK_H;
+            int textY = rowY + (PICK_H - 8) / 2;
+            if (index == hovered) g.fill(x + 1, rowY, x + w - 1, rowY + PICK_H, accent);
+            if (index >= apps.size()) { // the last row: Computer mode off
+                g.drawString(this.font, fit(Component.translatable("screen.icraft_music.computer.stop").getString(), w - 6),
+                        x + 3, textY, 0xFFFFFFFF, false);
+                continue;
+            }
+            MediaApp app = apps.get(index);
+            NowPlaying now = app.now();
+            drawThumb(g, ComputerCovers.get(now.artUrl()), x + 2, rowY + 1);
+            String label = now.title().isEmpty() ? app.name() : app.name() + ": " + now.title();
+            if (controlled != null && controlled.id().equals(app.id())) label = "\u00BB " + label; // the one the iPod controls
+            // the state ("Playing", "Paused", ...) on the right, the name in the room that is left
+            String tag = Component.translatable("screen.icraft_music.computer." + now.status().name().toLowerCase(Locale.ROOT)).getString();
+            int tagW = this.font.width(tag);
+            g.drawString(this.font, tag, x + w - 3 - tagW, textY, index == hovered ? 0xFFFFFFFF : 0xFFAAAAAA, false);
+            g.drawString(this.font, fit(label, w - 27 - tagW), x + 21, textY, 0xFFFFFFFF, false);
+        }
+    }
+
+    private int computerAt(double mouseX, double mouseY) {
+        return computerOpen ? cornerRowAt(mouseX, mouseY, computerRows(), computerScroll, noComputerText()) : -1;
+    }
+
+    private boolean overComputer(double mouseX, double mouseY) {
+        return computerOpen && overCornerPanel(mouseX, mouseY, computerRows(), noComputerText());
+    }
+
+    // ---- the computer app's playlists (B21): a list in the bottom left corner, only when the app offers playlists ----
 
     // the playlists to show (the app's shortcuts first, then its own): none outside Computer mode, while the search
-    // results lie in the same place, or when the app has none
+    // results show (in a small window they would overlap), or when the app has none
     private List<Playlist> shownPlaylists() {
         if (!IpodPlayer.isComputer() || resultsShown()) return List.of();
         return ComputerRemote.playlists();
@@ -665,8 +862,16 @@ public class IpodFullscreenScreen extends Screen {
         return this.font.split(Component.translatable("screen.icraft_music.fullscreen.playlists_hint"), playlistsW - 6);
     }
 
+    // up to PLAYLIST_ROWS, and never more than fit between the search box and the bottom of the screen
     private int playlistRowsShown() {
-        return Math.min(PLAYLIST_ROWS, shownPlaylists().size());
+        int room = Math.max(1, (this.height - 3 - 14 - (3 + BAR_H + 6)) / RESULT_H);
+        return Math.min(shownPlaylists().size(), Math.min(PLAYLIST_ROWS, room));
+    }
+
+    // the panel stands on the bottom edge (level with the Radio and Computer buttons on the right), so it does not
+    // look like part of the search, which only searches your own music
+    private int playlistsY() {
+        return this.height - 3 - playlistsH();
     }
 
     // the panel: a header line, then the rows (or the hint's lines)
@@ -679,7 +884,7 @@ public class IpodFullscreenScreen extends Screen {
         List<Playlist> list = shownPlaylists();
         boolean hint = playlistHintShown();
         if (list.isEmpty() && !hint) return;
-        int x = playlistsX, y = playlistsY, w = playlistsW;
+        int x = playlistsX, y = playlistsY(), w = playlistsW;
         g.fill(x, y, x + w, y + playlistsH(), 0xC0202024);
         g.drawString(this.font, fit(Component.translatable("screen.icraft_music.fullscreen.playlists").getString(), w - 6),
                 x + 3, y + 2, 0xFF888888, false);
@@ -704,7 +909,7 @@ public class IpodFullscreenScreen extends Screen {
     // the playlist under the mouse, or -1
     private int playlistAt(double mouseX, double mouseY) {
         List<Playlist> list = shownPlaylists();
-        int y = playlistsY + 12;
+        int y = playlistsY() + 12;
         if (list.isEmpty() || mouseX < playlistsX || mouseX >= playlistsX + playlistsW
                 || mouseY < y || mouseY >= y + playlistRowsShown() * RESULT_H) return -1;
         int index = playlistScroll + (int) ((mouseY - y) / RESULT_H);
@@ -713,7 +918,7 @@ public class IpodFullscreenScreen extends Screen {
 
     private boolean overPlaylists(double mouseX, double mouseY) {
         return (!shownPlaylists().isEmpty() || playlistHintShown()) && mouseX >= playlistsX && mouseX < playlistsX + playlistsW
-                && mouseY >= playlistsY && mouseY < playlistsY + playlistsH();
+                && mouseY >= playlistsY() && mouseY < playlistsY() + playlistsH();
     }
 
     private static String formatTime(double seconds) {
@@ -755,10 +960,19 @@ public class IpodFullscreenScreen extends Screen {
         if (resultSelected >= resultScroll + RESULT_ROWS) resultScroll = resultSelected - RESULT_ROWS + 1;
     }
 
+    // only one panel at a time: they open in the same place on the right
+    private void closePanels() {
+        pickerOpen = false;
+        recentOpen = false;
+        radioOpen = false;
+        computerOpen = false;
+    }
+
     private void togglePicker() {
-        pickerOpen = !pickerOpen;
+        boolean open = !pickerOpen;
+        closePanels();
+        pickerOpen = open;
         pickScroll = 0;
-        recentOpen = false; // only one panel at a time: both open in the same place
         if (pickerOpen) Wallpaper.refresh(); // new or removed pictures show up
     }
 
@@ -768,9 +982,43 @@ public class IpodFullscreenScreen extends Screen {
     }
 
     private void toggleRecent() {
-        recentOpen = !recentOpen;
+        boolean open = !recentOpen;
+        closePanels();
+        recentOpen = open;
         recentScroll = 0;
-        pickerOpen = false;
+    }
+
+    // the stations are read again each time the panel opens (the folder and the config may have changed)
+    private void toggleRadio() {
+        boolean open = !radioOpen;
+        closePanels();
+        radioOpen = open;
+        radioScroll = 0;
+        if (open) stations = parent.radioStations();
+    }
+
+    private void toggleComputer() {
+        boolean open = !computerOpen;
+        closePanels();
+        computerOpen = open;
+        computerScroll = 0;
+        if (open) ComputerRemote.keepAwake(); // starts asking the computer at once
+    }
+
+    // a station plays through the iPod screen behind this one (in the ears, or at the player's dock)
+    private void playStation(int index) {
+        if (index < 0 || index >= stations.size()) return;
+        parent.playStation(index);
+        radioOpen = false;
+    }
+
+    // an app = the iPod controls it from now on; the last row ("Stop remote") = Computer mode off
+    private void pickComputerRow(int index) {
+        List<MediaApp> apps = computerApps();
+        if (index < 0) return;
+        if (index < apps.size()) parent.pickComputerApp(apps.get(index));
+        else if (ComputerRemote.isActive()) ComputerRemote.deactivate();
+        computerOpen = false;
     }
 
     // plays a Recently played row through the iPod screen behind this one (so the iPod is left on that list, like
@@ -801,6 +1049,10 @@ public class IpodFullscreenScreen extends Screen {
     @Override
     public void tick() {
         if (IpodPlayer.isComputer()) ComputerRemote.wantPlaylists(); // keeps the app's playlists fresh (B21)
+        if (computerOpen) { // keep asking the computer while its panel is open
+            ComputerRemote.keepAwake();
+            if (computerApps().isEmpty() && ComputerRemote.state() == ComputerRemote.State.READY) IpodScreen.sendFlatpakHint();
+        }
         // previous or next held down: skip back or ahead 10 seconds every 400 ms, after the first 400 ms
         if (hold != Hold.NONE && IpodPlayer.canSkipSeconds()) {
             long now = Util.getMillis();
@@ -860,6 +1112,28 @@ public class IpodFullscreenScreen extends Screen {
                 return true;
             }
             recentOpen = false; // the same as the picker
+        }
+        if (onRadioButton(mouseX, mouseY)) {
+            toggleRadio();
+            return true;
+        }
+        if (radioOpen) {
+            if (overRadio(mouseX, mouseY)) {
+                playStation(radioAt(mouseX, mouseY));
+                return true;
+            }
+            radioOpen = false;
+        }
+        if (onComputerButton(mouseX, mouseY)) {
+            toggleComputer();
+            return true;
+        }
+        if (computerOpen) {
+            if (overComputer(mouseX, mouseY)) {
+                pickComputerRow(computerAt(mouseX, mouseY));
+                return true;
+            }
+            computerOpen = false;
         }
         if (overResults(mouseX, mouseY)) {
             playResult(resultAt(mouseX, mouseY));
@@ -950,8 +1224,16 @@ public class IpodFullscreenScreen extends Screen {
             recentScroll = Mth.clamp(recentScroll + step, 0, Math.max(0, recentRows().size() - RECENT_ROWS));
             return true;
         }
+        if (overRadio(mouseX, mouseY)) {
+            radioScroll = Mth.clamp(radioScroll + step, 0, Math.max(0, stations.size() - cornerRowsShown(stations.size())));
+            return true;
+        }
+        if (overComputer(mouseX, mouseY)) {
+            computerScroll = Mth.clamp(computerScroll + step, 0, Math.max(0, computerRows() - cornerRowsShown(computerRows())));
+            return true;
+        }
         if (overPlaylists(mouseX, mouseY)) {
-            playlistScroll = Mth.clamp(playlistScroll + step, 0, Math.max(0, shownPlaylists().size() - PLAYLIST_ROWS));
+            playlistScroll = Mth.clamp(playlistScroll + step, 0, Math.max(0, shownPlaylists().size() - playlistRowsShown()));
             return true;
         }
         IpodVolume.change((float) scrollY * 0.05F); // anywhere else: the volume, like over the wheel
@@ -960,9 +1242,8 @@ public class IpodFullscreenScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if ((pickerOpen || recentOpen) && keyCode == GLFW.GLFW_KEY_ESCAPE) { // Esc closes an open panel first
-            pickerOpen = false;
-            recentOpen = false;
+        if ((pickerOpen || recentOpen || radioOpen || computerOpen) && keyCode == GLFW.GLFW_KEY_ESCAPE) { // Esc closes an open panel first
+            closePanels();
             return true;
         }
         if (search != null && search.isFocused()) {

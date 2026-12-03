@@ -46,11 +46,11 @@ ipod/
   radio/                  optional: internet radio stations, see Internet radio below
 ```
 
-4. Right-click the iPod and pick Music, Audiobooks, Podcasts, Radio, Computer, Recently played or Search.
+4. Right-click the iPod and pick Music, Audiobooks, Podcasts, Recently played or Search. Double-click the top of the iPod (above its screen) for the fullscreen view, which also holds **Radio** and **Computer** (bottom right).
 
 ### Internet radio
 
-Put a station into `ipod/radio/`: its `.pls` or `.m3u` file (most station websites offer one; the file name becomes the station's name), or a `.txt` file with one station per line, `Name|address` (for example `Cool FM|https://stream.example.com/cool.mp3`). A picture with the station's name (`Cool FM.png`) is its cover. Stations can also go into the list `radioStations` in `config/icraft_music-client.toml`, in the same `Name|address` form.
+The **Radio** button sits at the bottom right of the fullscreen view; its list opens upwards, and a click plays a station. Put a station into `ipod/radio/`: its `.pls` or `.m3u` file (most station websites offer one; the file name becomes the station's name), or a `.txt` file with one station per line, `Name|address` (for example `Cool FM|https://stream.example.com/cool.mp3`). A picture with the station's name (`Cool FM.png`) is its cover. Stations can also go into the list `radioStations` in `config/icraft_music-client.toml`, in the same `Name|address` form.
 
 - MP3, AAC (also HE-AAC, untested) and Ogg Vorbis streams over http or https work; Opus and HLS (`.m3u8` playlists of short pieces) do not.
 - Next and previous switch stations. Pause and play reconnect, so you always hear the station live.
@@ -59,12 +59,12 @@ Put a station into `ipod/radio/`: its `.pls` or `.m3u` file (most station websit
 
 ### Computer
 
-Menu > Computer lists the music apps running on your computer (Spotify, Firefox or Chrome tabs, VLC, Rhythmbox and any other player that offers the system's media controls). Pick one, and the iPod controls it: the wheel, the keys and the fullscreen view's buttons play, pause, skip and jump within the song, and the screen and the now-playing panel show its title, artist and cover. By default the iPod follows whichever app plays; a picked app stays picked until it closes.
+The **Computer** button at the bottom right of the fullscreen view lists the music apps running on your computer (Spotify, Firefox or Chrome tabs, VLC, Rhythmbox and any other player that offers the system's media controls). Pick one, and the iPod controls it: the wheel, the keys and the fullscreen view's buttons play, pause, skip and jump within the song, and the screen and the now-playing panel show its title, artist and cover. By default the iPod follows whichever app plays. **Only one app plays at a time**: when another app starts playing (from the iPod or in the app itself), the others are paused and the iPod follows the new one.
 
 - The sound comes from the app, not from Minecraft: only you hear it, never through a dock or speakers. **Mute** (double-click the middle button, or `\`) turns the app's own volume down to 0 and back up again; an app that ignores its volume is paused instead, and playing it again ends the mute.
-- Starting music on the iPod, or the last row **Stop remote**, ends it; the app plays on. **Leaving the world or closing the game pauses the app** (not after a crash). The Esc menu does not pause it, so switching to the app's window never interrupts it.
+- Starting music on the iPod or at your dock, or the last row **Stop remote**, ends it and **pauses the app**; so does **leaving the world or closing the game** (not after a crash). The Esc menu does not pause it, so switching to the app's window never interrupts it.
 - Scrolling over the wheel, the arrow keys and the fullscreen volume bar set the **app's own volume**. Some apps (most browsers) ignore that; the bar then reads "Volume: set it in the app".
-- An app that offers its **playlists** to the system (Rhythmbox, Strawberry and others; not Spotify or browsers) lists them on the left of the fullscreen view; a click plays one.
+- An app that offers its **playlists** to the system (Rhythmbox, Strawberry and others; not Spotify or browsers) lists them at the bottom left of the fullscreen view; a click plays one.
 - **Spotify playlist shortcuts:** Spotify lists no playlists itself, so put links into `ipod/computer/spotify.txt` (created with the library), one per line as `Name|link`, for example `Chill|https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M` (Share > Copy link in Spotify; `spotify:playlist:...` works too). They appear at the top of the panel, changes within 5 seconds, and a click starts them in Spotify. The file is named after the app's short name, so other players that open addresses could get one too.
 - While the app plays, the game's music stops and, while the iPod is in your inventory (not in a dock), the world gets quieter and others see headphones on you. Settings > Computer counts switches this off.
 - **Linux only for now** (MPRIS over D-Bus, through the bundled dbus-java library). macOS and Windows follow in a later version. Covers from the internet (Spotify) are kept in `icraft_music-computer-covers` in the game folder (the last 20).

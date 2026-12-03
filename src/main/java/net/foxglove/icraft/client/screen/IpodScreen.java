@@ -12,10 +12,8 @@ import net.foxglove.icraft.client.audio.LibraryCache;
 import net.foxglove.icraft.client.audio.LocalMusic;
 import net.foxglove.icraft.client.audio.RecentlyPlayed;
 import net.foxglove.icraft.client.audio.Wallpaper;
-import net.foxglove.icraft.client.computer.ComputerCovers;
 import net.foxglove.icraft.client.computer.ComputerRemote;
 import net.foxglove.icraft.client.computer.MediaApp;
-import net.foxglove.icraft.client.computer.NowPlaying;
 import net.foxglove.icraft.client.radio.RadioStation;
 import net.foxglove.icraft.client.radio.RadioStations;
 import net.foxglove.icraft.item.IpodColor;
@@ -122,7 +120,7 @@ public class IpodScreen extends Screen {
 
     // Which list the display is showing. Menu goes up one level: TRACKS -> ALBUMS -> MENU,
     // CHAPTERS -> BOOKS -> MENU, SETTINGS -> MENU.
-    private enum Page { MENU, ALBUMS, TRACKS, BOOKS, CHAPTERS, SETTINGS, SEARCH, CONFIRM_RESET, RECENT, RADIO, COMPUTER }
+    private enum Page { MENU, ALBUMS, TRACKS, BOOKS, CHAPTERS, SETTINGS, SEARCH, CONFIRM_RESET, RECENT }
 
     // ids of the menu entries (the rows are Music, NAS (only with extra folders), Audiobooks, Podcasts, Settings)
     private static final int MENU_MUSIC = 0;
@@ -134,8 +132,6 @@ public class IpodScreen extends Screen {
     private static final int MENU_SEARCH = 8;
     private static final int MENU_MANUAL = 9; // opens the iCraft Manual
     private static final int MENU_RECENT = 10; // Recently played (B28)
-    private static final int MENU_RADIO = 11;  // Radio (B20)
-    private static final int MENU_COMPUTER = 12; // Computer (B21)
     private static final int NAS_MUSIC = 5;
     private static final int NAS_BOOKS = 6;
     private static final int NAS_PODCASTS = 7;
@@ -205,14 +201,9 @@ public class IpodScreen extends Screen {
     private boolean cameFromRecent; // the list was opened from Recently played:Menu goes back there
     private int recentSelected;
 
-    // ---- Radio (B20): the stations from RadioStations, read when the page opens ----
+    // ---- Radio (B20): the stations from RadioStations, read when the fullscreen view's Radio panel opens ----
     private List<RadioStation> stations = List.of();
-    private List<AlbumView> stationViews = List.of(); // name and cover of each station, drawn like an album row
     private List<Runnable> stationActions = List.of(); // what Next/Previous step through while a station plays here
-
-    // ---- Computer (B21): the music apps found on the computer, taken from ComputerRemote every tick ----
-    // A last row "Stop remote" follows them while Computer mode is on.
-    private List<MediaApp> computerApps = List.of();
 
     private final boolean nasEnabled = LocalMusic.hasNasFolders();
     private boolean inNas; // the MENU page shows the NAS submenu (Music, Audiobooks, Podcasts from the extra folders)
@@ -230,8 +221,8 @@ public class IpodScreen extends Screen {
             if (LocalMusic.hasNasFolders(LocalMusic.Section.PODCASTS)) ids.add(NAS_PODCASTS);
             return ids;
         }
-        return nasEnabled ? List.of(MENU_MUSIC, MENU_NAS, MENU_BOOKS, MENU_PODCASTS, MENU_RADIO, MENU_COMPUTER, MENU_RECENT, MENU_SEARCH, MENU_SETTINGS, MENU_MANUAL)
-                : List.of(MENU_MUSIC, MENU_BOOKS, MENU_PODCASTS, MENU_RADIO, MENU_COMPUTER, MENU_RECENT, MENU_SEARCH, MENU_SETTINGS, MENU_MANUAL);
+        return nasEnabled ? List.of(MENU_MUSIC, MENU_NAS, MENU_BOOKS, MENU_PODCASTS, MENU_RECENT, MENU_SEARCH, MENU_SETTINGS, MENU_MANUAL)
+                : List.of(MENU_MUSIC, MENU_BOOKS, MENU_PODCASTS, MENU_RECENT, MENU_SEARCH, MENU_SETTINGS, MENU_MANUAL);
     }
 
     private int menuRowOf(int id) {
@@ -495,29 +486,23 @@ public class IpodScreen extends Screen {
         playFromOpen();
     }
 
-    // The Radio page opens: read the stations (the folder and the config may have changed) and highlight the one
-    // that plays, if any
-    private void openRadio() {
+    // The fullscreen view's Radio panel opens (IpodFullscreenScreen): read the stations again (the folder and the
+    // config may have changed). The list stays here because playStation needs this iPod and its dock.
+    List<RadioStation> radioStations() {
         RadioStations.refresh();
         stations = RadioStations.all();
-        List<AlbumView> views = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
         UUID ipod = ipodId;
         for (RadioStation station : stations) {
-            views.add(new AlbumView(Component.literal(station.name()), station.cover(), null, List.of()));
             actions.add(() -> IpodPlayer.playRadio(station, ipod));
         }
-        stationViews = views;
         stationActions = actions;
-        String playing = IpodPlayer.playingStationUrl();
-        for (int i = 0; i < stations.size(); i++) {
-            if (stations.get(i).url().equals(playing)) selected = i;
-        }
+        return stations;
     }
 
-    // A station was picked. At the player's own dock (when the server allows it) everybody near it hears it;
-    // otherwise it plays for this player only: in the ears, or on their dock's speakers
-    private void playStation(int index) {
+    // A station was picked (a row of radioStations()). At the player's own dock (when the server allows it)
+    // everybody near it hears it; otherwise it plays for this player only: in the ears, or on their dock's speakers
+    void playStation(int index) {
         if (index < 0 || index >= stations.size()) return;
         if (dock != null && dockOwner && DockControl.canPlayRadio()) {
             DockControl.playRadio(dock, stations.get(index));
@@ -527,29 +512,14 @@ public class IpodScreen extends Screen {
         IpodPlayer.playQueue(stationActions, index, true); // in order: shuffle and repeat do not apply to stations
     }
 
-    // The Computer page opens (B21): start asking the computer and highlight the app the iPod controls
-    private void openComputer() {
-        ComputerRemote.keepAwake();
-        computerApps = ComputerRemote.apps();
-        MediaApp controlled = ComputerRemote.isActive() ? ComputerRemote.current() : null;
-        for (int i = 0; i < computerApps.size(); i++) {
-            if (controlled != null && computerApps.get(i).id().equals(controlled.id())) selected = i;
-        }
+    // An app in the fullscreen view's Computer panel (B21): this iPod controls it from now on (Computer mode on, the
+    // iPod's own music stops)
+    void pickComputerApp(MediaApp app) {
+        ComputerRemote.activate(ipodId, app.id());
     }
 
-    // A row on the Computer page: an app = control it from now on (Computer mode on, the iPod's own music stops);
-    // the last row = Computer mode off
-    private void pickComputerApp(int index) {
-        if (index < computerApps.size()) {
-            ComputerRemote.activate(ipodId, computerApps.get(index).id());
-        } else if (ComputerRemote.isActive()) {
-            ComputerRemote.deactivate();
-            selected = Math.max(0, computerApps.size() - 1);
-        }
-    }
-
-    // What the empty Computer page says
-    private static String computerEmptyKey() {
+    // What the empty Computer panel says
+    static String computerEmptyKey() {
         return switch (ComputerRemote.state()) {
             case LOOKING -> "screen.icraft_music.computer.looking";
             case UNSUPPORTED -> "screen.icraft_music.computer.unsupported";
@@ -564,7 +534,7 @@ public class IpodScreen extends Screen {
     // music apps (a click copies it), since it is too long for the iPod's small display
     private static boolean flatpakHintSent;
 
-    private static void sendFlatpakHint() {
+    static void sendFlatpakHint() {
         String id = ComputerRemote.flatpakId();
         Minecraft mc = Minecraft.getInstance();
         if (flatpakHintSent || id == null || mc.player == null) return;
@@ -699,11 +669,6 @@ public class IpodScreen extends Screen {
     public void tick() {
         refreshLibrary();
         if (RecentlyPlayed.generation() != recentSeen) buildRecent(); // something new started:its album moves up
-        if (page == Page.COMPUTER) { // keep asking the computer while the page is open, and take its latest answer
-            ComputerRemote.keepAwake();
-            computerApps = ComputerRemote.apps();
-            if (computerApps.isEmpty() && ComputerRemote.state() == ComputerRemote.State.READY) sendFlatpakHint();
-        }
         // A single click on the middle button has waited long enough: no second click came, so do it now
         if (pendingActivateAt >= 0 && Util.getMillis() >= pendingActivateAt) {
             pendingActivateAt = -1;
@@ -822,8 +787,6 @@ public class IpodScreen extends Screen {
             case SETTINGS -> Component.translatable("screen.icraft_music.ipod.settings");
             case CONFIRM_RESET -> Component.translatable("screen.icraft_music.ipod.reset_title");
             case RECENT -> Component.translatable("screen.icraft_music.ipod.recent");
-            case RADIO -> Component.translatable("screen.icraft_music.ipod.radio");
-            case COMPUTER -> Component.translatable("screen.icraft_music.ipod.computer");
             case SEARCH -> Component.literal(searchQuery.isEmpty() ? Component.translatable("screen.icraft_music.ipod.search").getString()
                     : searchQuery + ((Util.getMillis() / 500) % 2 == 0 ? "_" : " "));
             case TRACKS, CHAPTERS -> {
@@ -854,8 +817,6 @@ public class IpodScreen extends Screen {
         if (count == 0) {
             g.drawWordWrap(this.font, Component.translatable(page == Page.SEARCH
                             ? (searchQuery.isEmpty() ? "screen.icraft_music.ipod.search_hint" : "screen.icraft_music.ipod.no_results")
-                            : page == Page.RADIO ? "screen.icraft_music.ipod.no_radio"
-                            : page == Page.COMPUTER ? computerEmptyKey()
                             : LibraryCache.get().scanning() ? "screen.icraft_music.ipod.scanning"
                             : page == Page.RECENT ? "screen.icraft_music.ipod.no_recent"
                             : page == Page.ALBUMS && albumSection == AlbumSection.NAS ? "screen.icraft_music.ipod.no_nas"
@@ -922,36 +883,6 @@ public class IpodScreen extends Screen {
                     int tagW = this.font.width(tag);
                     g.drawString(this.font, tag, right - tagW, rowY + 2, isSelected ? 0xFFFFFFFF : 0xFFAAAAAA, false);
                     right2 =right - tagW - 3;
-                }
-                case RADIO -> {
-                    drawCover(g, stationViews.get(index), left, rowY + 1);
-                    textX = left + THUMB + 3;
-                    name = stationViews.get(index).name();
-                    if (stations.get(index).url().equals(IpodPlayer.playingStationUrl())) { // the one that plays
-                        String onAir = Component.translatable("screen.icraft_music.radio.on_air").getString();
-                        int onAirW = this.font.width(onAir);
-                        g.drawString(this.font, onAir, right - onAirW, rowY + 2, isSelected ? 0xFFFFFFFF : 0xFFAAAAAA, false);
-                        right2 = right - onAirW - 3;
-                    }
-                }
-                case COMPUTER -> {
-                    if (index >= computerApps.size()) { // the last row: Computer mode off
-                        name = Component.translatable("screen.icraft_music.computer.stop");
-                        break;
-                    }
-                    MediaApp app = computerApps.get(index);
-                    NowPlaying now = app.now();
-                    String label = now.title().isEmpty() ? app.name() : app.name() + ": " + now.title();
-                    MediaApp controlled = ComputerRemote.isActive() ? ComputerRemote.current() : null;
-                    if (controlled != null && controlled.id().equals(app.id())) label = "\u00BB " + label; // the one the iPod controls
-                    drawCover(g, new AlbumView(Component.literal(app.name()), ComputerCovers.get(now.artUrl()), null, List.of()), left, rowY + 1);
-                    textX = left + THUMB + 3;
-                    name = Component.literal(label);
-                    String tag = Component.translatable("screen.icraft_music.computer."
-                            + now.status().name().toLowerCase(Locale.ROOT)).getString();
-                    int tagW = this.font.width(tag);
-                    g.drawString(this.font, tag, right - tagW, rowY + 2, isSelected ? 0xFFFFFFFF : 0xFFAAAAAA, false);
-                    right2 = right - tagW - 3;
                 }
                 case SETTINGS -> name = settingRow(index);
                 case CONFIRM_RESET -> name = Component.translatable(index == CONFIRM_CANCEL
@@ -1067,8 +998,6 @@ public class IpodScreen extends Screen {
             case CONFIRM_RESET -> 2;
             case SEARCH -> results.size();
             case RECENT -> recentRows.size();
-            case RADIO -> stations.size();
-            case COMPUTER -> computerApps.size() + (ComputerRemote.isActive() ? 1 : 0);
             case ALBUMS -> shownAlbums().size();
             case BOOKS -> shownBooks().size();
             case TRACKS, CHAPTERS -> {
@@ -1085,8 +1014,6 @@ public class IpodScreen extends Screen {
             case MENU_SEARCH -> "screen.icraft_music.ipod.search";
             case MENU_MANUAL -> "screen.icraft_music.ipod.manual";
             case MENU_RECENT -> "screen.icraft_music.ipod.recent";
-            case MENU_RADIO -> "screen.icraft_music.ipod.radio";
-            case MENU_COMPUTER -> "screen.icraft_music.ipod.computer";
             case NAS_MUSIC -> "screen.icraft_music.ipod.music";
             case NAS_BOOKS -> "screen.icraft_music.ipod.audiobooks";
             case NAS_PODCASTS -> "screen.icraft_music.ipod.podcasts";
@@ -1188,12 +1115,8 @@ public class IpodScreen extends Screen {
                     }
                     case MENU_SEARCH -> Page.SEARCH;
                     case MENU_RECENT -> Page.RECENT;
-                    case MENU_RADIO -> Page.RADIO;
-                    case MENU_COMPUTER -> Page.COMPUTER;
                     default -> Page.SETTINGS;
                 }, 0);
-                if (page == Page.RADIO) openRadio();
-                if (page == Page.COMPUTER) openComputer();
             }
             case ALBUMS -> {
                 openedIndex = selected;
@@ -1220,8 +1143,6 @@ public class IpodScreen extends Screen {
                     playFromOpen();
                 }
             }
-            case RADIO -> playStation(selected);
-            case COMPUTER -> pickComputerApp(selected);
             case RECENT -> { // open the album, book or show and play from where it was left
                 recentSelected = selected;
                 playRecent(recentRows.get(selected));
@@ -1312,8 +1233,6 @@ public class IpodScreen extends Screen {
             }
             case SEARCH -> goTo(Page.MENU, menuRowOf(MENU_SEARCH));
             case RECENT -> goTo(Page.MENU, menuRowOf(MENU_RECENT));
-            case RADIO -> goTo(Page.MENU, menuRowOf(MENU_RADIO));
-            case COMPUTER -> goTo(Page.MENU, menuRowOf(MENU_COMPUTER));
             case ALBUMS -> {
                 inNas = albumSection == AlbumSection.NAS;
                 goTo(Page.MENU, menuRowOf(inNas ? NAS_MUSIC : MENU_MUSIC));

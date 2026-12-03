@@ -11,12 +11,15 @@ import net.foxglove.icraft.item.IpodItem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,7 +31,9 @@ import java.util.concurrent.TimeUnit;
  * wheel, the keys, the HUD and the fullscreen view work on the app instead of on the iPod's own music (IpodPlayer's
  * controls and getters ask {@link #isActive()} first). The sound comes from the app itself: only this player hears
  * it, nothing goes to the server, no dock and no speakers. One source at a time: turning it on stops the iPod's own
- * music, starting iPod music turns it off ({@link #deactivate()}).
+ * music, starting iPod music turns it off and pauses the app ({@link #deactivate()}). One app at a time too: while
+ * Computer mode is on, the app that starts playing last keeps playing, the others are paused, and the iPod follows
+ * it ({@link #oneAppAtATime}).
  *
  * <p>The system's media controls ({@link MediaRemote}) are only ever touched by one background thread, "iCraft
  * computer": it asks the apps every half second what they play and works off the button presses queued by the game.
@@ -36,7 +41,7 @@ import java.util.concurrent.TimeUnit;
  * Computer page is open ({@link #keepAwake()}), and ends 30 s after that.
  *
  * <p>Mute works like on the iPod: the app's own volume goes to 0 (and back), or, for an app that ignores its volume,
- * it is paused. Leaving the world or closing the game pauses the app ({@link #leave()}, a shutdown hook).
+ * it is paused. Leaving the world or closing the game pauses the app as well ({@link #leave()}, a shutdown hook).
  */
 public final class ComputerRemote {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -70,7 +75,7 @@ public final class ComputerRemote {
     @Nullable
     private static volatile UUID ipod;            // the iPod that controls the app
     @Nullable
-    private static volatile String fixedId;       // the app picked on the Computer page (null = automatic)
+    private static volatile String fixedId;       // the app picked on the Computer page, or the one started last (null = automatic)
     @Nullable
     private static volatile String lastPlayingId; // the app that played last (automatic choice when none plays)
     private static volatile long wantedAt = System.nanoTime();
@@ -142,20 +147,16 @@ public final class ComputerRemote {
         ipod = ipodId;
         fixedId = appId;
         active = true;
+        // an app that plays now keeps playing until the picked one starts: then oneAppAtATime pauses it
         keepAwake();
     }
 
-    /** Computer mode off (iPod music starts, or the "stop" row). The app plays on; a mute is undone in the next tick. */
-    public static void deactivate() {
-        active = false;
-    }
-
     /**
-     * The player leaves the world (and with it, possibly, the game): the controlled app is paused and gets back the
-     * volume a mute took, then Computer mode ends. If the game closes before the worker gets to it, the shutdown
-     * hook does it.
+     * Computer mode off (iPod or dock music starts, the "stop" row, leaving the world): the controlled app is paused
+     * and gets back the volume a mute took. If the game closes before the worker gets to it, the shutdown hook does
+     * it. Does nothing outside Computer mode, so every start of iPod music may call it.
      */
-    public static void leave() {
+    public static void deactivate() {
         if (!active) return;
         LeaveOrder order = leaveOrderNow();
         if (order != null) {
@@ -168,6 +169,11 @@ public final class ComputerRemote {
         }
         mute = Mute.NONE; // the order gives the volume back, so the next tick must not do it again
         muteAppId = null;
+        active = false;
+    }
+
+    /** The player leaves the world (and with it, possibly, the game): Computer mode ends and the app is paused. */
+    public static void leave() {
         deactivate();
     }
 
@@ -216,9 +222,35 @@ public final class ComputerRemote {
             net.minecraft.client.Minecraft.getInstance().getMusicManager().stopPlaying();
         }
         wasCounting = counting;
+        tickRefocus();
     }
 
     private static boolean wasCounting; // countsForGameMusic() in the last tick (client thread only)
+
+    // ---- keeping the game in front: Spotify raises its window when it opens a shortcut (client thread only) ----
+    private static final long REFOCUS_NANOS = TimeUnit.SECONDS.toNanos(3);
+    private static final long REFOCUS_GAP_NANOS = TimeUnit.MILLISECONDS.toNanos(400);
+    private static final int REFOCUS_TRIES = 3;
+    private static long refocusUntil;  // 0 = nothing to watch
+    private static long lastRefocusAt;
+    private static int refocusTries;
+
+    // For 3 s after a shortcut click: if the game window lost the focus (the app jumped in front), ask for it back,
+    // at most 3 times, 400 ms apart. The desktop may refuse (KDE's focus stealing prevention, for one); then its
+    // taskbar entry only flashes. Not on Wayland, where a program cannot take the focus (GLFW would log an error).
+    private static void tickRefocus() {
+        if (refocusUntil == 0) return;
+        long now = System.nanoTime();
+        if (now - refocusUntil > 0 || refocusTries >= REFOCUS_TRIES) {
+            refocusUntil = 0;
+            return;
+        }
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.isWindowActive() || now - lastRefocusAt < REFOCUS_GAP_NANOS) return;
+        lastRefocusAt = now;
+        refocusTries++;
+        GLFW.glfwFocusWindow(mc.getWindow().getWindow());
+    }
 
     // Mute follows IpodMute (the double-click, the key) for the controlling iPod, like the iPod's own music: the
     // app's volume goes to 0 and back, or the app is paused when it does not take a volume. Client thread.
@@ -227,7 +259,15 @@ public final class ComputerRemote {
         MediaApp app = current();
         if (mute != Mute.NONE) {
             boolean otherApp = app != null && !app.id().equals(muteAppId); // the automatic choice moved on
-            if (!silenced || otherApp) unmuteApp(active && !otherApp);
+            if (otherApp && active && app.now().status() == NowPlaying.Status.PLAYING) {
+                // the iPod followed an app that was just started (one app at a time): playing again ends the mute,
+                // so the new app is not silenced at once; the old one (paused by now) gets its volume back
+                unmuteApp(false);
+                IpodMute.release(ipod);
+                silenced = false;
+            } else if (!silenced || otherApp) {
+                unmuteApp(active && !otherApp);
+            }
         }
         if (silenced && mute == Mute.NONE && app != null) muteApp(app);
         String id = muteAppId;
@@ -288,7 +328,7 @@ public final class ComputerRemote {
         return snapshot.apps();
     }
 
-    /** The app the iPod controls: the one picked, else the one that plays, else the one that played last, else the first. */
+    /** The app the iPod controls: the one picked (or started last), else the one that plays, else the one that played last, else the first. */
     @Nullable
     public static MediaApp current() {
         List<MediaApp> apps = snapshot.apps();
@@ -453,8 +493,17 @@ public final class ComputerRemote {
 
     /** A click on the panel: a shortcut's address goes to the app, one of its own playlists is started by its id. */
     public static void playPlaylist(Playlist playlist) {
-        if (playlist.shortcut()) send((remote, id) -> remote.openUri(id, playlist.id()));
-        else send((remote, id) -> remote.playPlaylist(id, playlist.id()));
+        if (playlist.shortcut()) {
+            send((remote, id) -> remote.openUri(id, playlist.id()));
+            // the app (Spotify) comes to the front when it opens the address: watch for that and take the focus back
+            if (GLFW.glfwGetPlatform() != GLFW.GLFW_PLATFORM_WAYLAND) {
+                refocusUntil = System.nanoTime() + REFOCUS_NANOS;
+                refocusTries = 0;
+                lastRefocusAt = 0;
+            }
+        } else {
+            send((remote, id) -> remote.playPlaylist(id, playlist.id()));
+        }
     }
 
     /** The folder of the shortcut files, {@code ipod/computer/} (created with the library). */
@@ -550,6 +599,7 @@ public final class ComputerRemote {
     private static void work() {
         MediaRemote remote = null;
         long retryAt = 0;
+        Map<String, NowPlaying.Status> seen = null; // each app's status at the last look (null = none since connecting)
         try {
             while (true) {
                 synchronized (LOCK) {
@@ -586,12 +636,15 @@ public final class ComputerRemote {
                 }
                 try {
                     applyVolume(remote);
-                    update(remote.poll());
+                    List<MediaApp> apps = remote.poll();
+                    update(apps);
+                    seen = oneAppAtATime(remote, apps, seen);
                     readPlaylists(remote);
                 } catch (Throwable e) {
                     report("poll", "Lost the connection to the computer's media controls: " + e);
                     remote.close();
                     remote = null;
+                    seen = null;
                     snapshot = new Snapshot(State.UNAVAILABLE, List.of());
                     retryAt = System.nanoTime() + RETRY_NANOS;
                 }
@@ -618,6 +671,39 @@ public final class ComputerRemote {
             IGNORES_VOLUME.add(id);
             LOGGER.debug("Volume for {} failed", id, e);
         }
+    }
+
+    // One app at a time (Computer mode only): an app that started playing since the last look wins, every other app
+    // that plays is paused, and the iPod follows the winner. Returns the statuses for the next look. The first look
+    // after connecting only takes note (nothing to compare with yet). No loop: an app that ignores Pause
+    // stays PLAYING, but it is not new again.
+    private static Map<String, NowPlaying.Status> oneAppAtATime(MediaRemote remote, List<MediaApp> apps,
+                                                               @Nullable Map<String, NowPlaying.Status> seen) {
+        Map<String, NowPlaying.Status> now = new HashMap<>();
+        for (MediaApp app : apps) now.put(app.id(), app.now().status());
+        if (seen == null || !active) return now;
+        List<MediaApp> started = new ArrayList<>();
+        for (MediaApp app : apps) {
+            if (app.now().status() == NowPlaying.Status.PLAYING && seen.get(app.id()) != NowPlaying.Status.PLAYING) {
+                started.add(app);
+            }
+        }
+        if (started.isEmpty()) return now;
+        // two at once (rare): the one the iPod controls keeps playing
+        MediaApp controlled = current();
+        MediaApp winner = started.get(0);
+        for (MediaApp app : started) if (controlled != null && app.id().equals(controlled.id())) winner = app;
+        for (MediaApp app : apps) {
+            if (app.id().equals(winner.id()) || app.now().status() != NowPlaying.Status.PLAYING) continue;
+            try {
+                remote.pause(app.id());
+            } catch (Exception e) {
+                LOGGER.debug("Pausing {} failed", app.id(), e); // e.g. the app just closed
+            }
+        }
+        fixedId = winner.id(); // the iPod follows the app that started last
+        lastPlayingId = winner.id();
+        return now;
     }
 
     // reads the current app's playlists when the fullscreen view wants them: at once for a new app, then every 5 s
