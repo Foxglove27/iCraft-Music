@@ -34,7 +34,7 @@ public class ClientEvents {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         IpodPlayer.stop();
-        net.foxglove.icraft.client.computer.ComputerRemote.deactivate(); // the app plays on; the iPod lets go of it
+        net.foxglove.icraft.client.computer.ComputerRemote.leave(); // the app is paused (and unmuted); the iPod lets go of it
         DockClientPlayer.stopAll();
         IpodMute.reset();
         HeadphonesSender.reset();

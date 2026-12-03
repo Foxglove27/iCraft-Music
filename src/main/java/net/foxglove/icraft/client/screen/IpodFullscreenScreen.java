@@ -198,7 +198,7 @@ public class IpodFullscreenScreen extends Screen {
             g.drawCenteredString(this.font, title, 0, 0, 0xFFFFFFFF);
             g.pose().popPose();
 
-            boolean muted = !IpodPlayer.isComputer() && IpodMute.silences(IpodPlayer.playingIpod()); // the computer's app cannot be muted by us
+            boolean muted = IpodMute.silences(IpodPlayer.playingIpod()); // the computer's app too (B21)
             if (muted) {
                 // "Muted" can be clicked to unmute: white and underlined while the mouse is over it
                 boolean hover = onMutedLine(mouseX, mouseY) && !overPanel(mouseX, mouseY);
@@ -243,7 +243,7 @@ public class IpodFullscreenScreen extends Screen {
 
     // over the "Muted" line (only while the playing iPod is muted for this player): a click there unmutes
     private boolean onMutedLine(double mouseX, double mouseY) {
-        if (!IpodPlayer.hasTrack() || IpodPlayer.isComputer() || !IpodMute.silences(IpodPlayer.playingIpod())) return false;
+        if (!IpodPlayer.hasTrack() || !IpodMute.silences(IpodPlayer.playingIpod())) return false;
         int half = this.font.width(mutedText()) / 2;
         return mouseX >= this.width / 2.0 - half - 2 && mouseX < this.width / 2.0 + half + 2
                 && mouseY >= subtitleY() - 2 && mouseY < subtitleY() + 11;
@@ -649,30 +649,48 @@ public class IpodFullscreenScreen extends Screen {
 
     // ---- the computer app's playlists (B21): a list on the left, only when the app offers playlists ----
 
-    // the playlists to show: none outside Computer mode, while the search results lie in the same place, or when
-    // the app offers none
+    // the playlists to show (the app's shortcuts first, then its own): none outside Computer mode, while the search
+    // results lie in the same place, or when the app has none
     private List<Playlist> shownPlaylists() {
         if (!IpodPlayer.isComputer() || resultsShown()) return List.of();
-        List<Playlist> list = ComputerRemote.playlists();
-        return list != null ? list : List.of();
+        return ComputerRemote.playlists();
+    }
+
+    // Spotify without a shortcut file: instead of rows, the panel says where the links go
+    private boolean playlistHintShown() {
+        return IpodPlayer.isComputer() && !resultsShown() && shownPlaylists().isEmpty() && ComputerRemote.shortcutHint();
+    }
+
+    private List<FormattedCharSequence> playlistHintLines() {
+        return this.font.split(Component.translatable("screen.icraft_music.fullscreen.playlists_hint"), playlistsW - 6);
     }
 
     private int playlistRowsShown() {
         return Math.min(PLAYLIST_ROWS, shownPlaylists().size());
     }
 
-    // the panel: a header line, then the rows
+    // the panel: a header line, then the rows (or the hint's lines)
     private int playlistsH() {
+        if (playlistHintShown()) return 12 + playlistHintLines().size() * 10 + 2;
         return 12 + playlistRowsShown() * RESULT_H + 2;
     }
 
     private void drawPlaylists(GuiGraphics g, int mouseX, int mouseY) {
         List<Playlist> list = shownPlaylists();
-        if (list.isEmpty()) return;
+        boolean hint = playlistHintShown();
+        if (list.isEmpty() && !hint) return;
         int x = playlistsX, y = playlistsY, w = playlistsW;
         g.fill(x, y, x + w, y + playlistsH(), 0xC0202024);
         g.drawString(this.font, fit(Component.translatable("screen.icraft_music.fullscreen.playlists").getString(), w - 6),
                 x + 3, y + 2, 0xFF888888, false);
+        if (hint) {
+            int lineY = y + 13;
+            for (FormattedCharSequence line : playlistHintLines()) {
+                g.drawString(this.font, line, x + 3, lineY, 0xFFAAAAAA, false);
+                lineY += 10;
+            }
+            return;
+        }
         int hovered = playlistAt(mouseX, mouseY);
         for (int row = 0; row < playlistRowsShown(); row++) {
             int index = playlistScroll + row;
@@ -694,7 +712,7 @@ public class IpodFullscreenScreen extends Screen {
     }
 
     private boolean overPlaylists(double mouseX, double mouseY) {
-        return !shownPlaylists().isEmpty() && mouseX >= playlistsX && mouseX < playlistsX + playlistsW
+        return (!shownPlaylists().isEmpty() || playlistHintShown()) && mouseX >= playlistsX && mouseX < playlistsX + playlistsW
                 && mouseY >= playlistsY && mouseY < playlistsY + playlistsH();
     }
 
@@ -815,7 +833,7 @@ public class IpodFullscreenScreen extends Screen {
         // 0) a playlist of the computer's app (left; only shown in Computer mode, never under another panel)
         int playlist = playlistAt(mouseX, mouseY);
         if (playlist >= 0) {
-            ComputerRemote.playPlaylist(shownPlaylists().get(playlist).id());
+            ComputerRemote.playPlaylist(shownPlaylists().get(playlist));
             return true;
         }
 

@@ -19,6 +19,12 @@ public interface MediaRemote extends AutoCloseable {
 
     void playPause(String appId) throws Exception;
 
+    /** Pauses (nothing happens if it is paused already, unlike {@link #playPause}). */
+    void pause(String appId) throws Exception;
+
+    /** Plays (nothing happens if it plays already). */
+    void play(String appId) throws Exception;
+
     void next(String appId) throws Exception;
 
     void previous(String appId) throws Exception;
@@ -38,6 +44,9 @@ public interface MediaRemote extends AutoCloseable {
 
     /** Starts one of the app's playlists (an id from {@link #playlists}). */
     void playPlaylist(String appId, String playlistId) throws Exception;
+
+    /** Hands the app an address to open and play (a playlist shortcut, e.g. {@code spotify:playlist:...}). */
+    void openUri(String appId, String uri) throws Exception;
 
     /** Lets go of the connection. Never throws. */
     @Override

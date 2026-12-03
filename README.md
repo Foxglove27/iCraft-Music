@@ -61,12 +61,13 @@ Put a station into `ipod/radio/`: its `.pls` or `.m3u` file (most station websit
 
 Menu > Computer lists the music apps running on your computer (Spotify, Firefox or Chrome tabs, VLC, Rhythmbox and any other player that offers the system's media controls). Pick one, and the iPod controls it: the wheel, the keys and the fullscreen view's buttons play, pause, skip and jump within the song, and the screen and the now-playing panel show its title, artist and cover. By default the iPod follows whichever app plays; a picked app stays picked until it closes.
 
-- The sound comes from the app, not from Minecraft: only you hear it, never through a dock or speakers, and Mute does not silence it.
-- Starting music on the iPod, or the last row **Stop remote**, ends it; the app plays on.
+- The sound comes from the app, not from Minecraft: only you hear it, never through a dock or speakers. **Mute** (double-click the middle button, or `\`) turns the app's own volume down to 0 and back up again; an app that ignores its volume is paused instead, and playing it again ends the mute.
+- Starting music on the iPod, or the last row **Stop remote**, ends it; the app plays on. **Leaving the world or closing the game pauses the app** (not after a crash). The Esc menu does not pause it, so switching to the app's window never interrupts it.
 - Scrolling over the wheel, the arrow keys and the fullscreen volume bar set the **app's own volume**. Some apps (most browsers) ignore that; the bar then reads "Volume: set it in the app".
 - An app that offers its **playlists** to the system (Rhythmbox, Strawberry and others; not Spotify or browsers) lists them on the left of the fullscreen view; a click plays one.
+- **Spotify playlist shortcuts:** Spotify lists no playlists itself, so put links into `ipod/computer/spotify.txt` (created with the library), one per line as `Name|link`, for example `Chill|https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M` (Share > Copy link in Spotify; `spotify:playlist:...` works too). They appear at the top of the panel, changes within 5 seconds, and a click starts them in Spotify. The file is named after the app's short name, so other players that open addresses could get one too.
 - While the app plays, the game's music stops and, while the iPod is in your inventory (not in a dock), the world gets quieter and others see headphones on you. Settings > Computer counts switches this off.
-- **Linux only for now** (MPRIS over D-Bus, through the bundled dbus-java library). Windows and macOS follow in a later version. Covers from the internet (Spotify) are kept in `icraft_music-computer-covers` in the game folder (the last 20).
+- **Linux only for now** (MPRIS over D-Bus, through the bundled dbus-java library). macOS and Windows follow in a later version. Covers from the internet (Spotify) are kept in `icraft_music-computer-covers` in the game folder (the last 20).
 - **Flatpak launchers** (for example Prism from Flathub) keep the game in a sandbox that hides the music apps, so the Computer page stays empty. The iPod then says so and puts the fix into the chat (click to copy). Run it once in a terminal and restart the launcher: `flatpak override --user --talk-name='org.mpris.MediaPlayer2.*' org.prismlauncher.PrismLauncher` (use your launcher's Flatpak id instead of Prism's).
 
 ### Extra folders and network shares

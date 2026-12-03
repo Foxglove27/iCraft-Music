@@ -6,13 +6,17 @@
 - **Computer**: a new Computer row in the iPod's menu turns the iPod into a remote for the music app on your
   computer (Spotify, a browser tab, VLC and other players). The wheel, the keys and the fullscreen view play, pause,
   skip and jump within the song; the screen and the now-playing panel show its title, artist, album and cover. The
-  sound comes from the app itself, so only you hear it. Linux only for now; Windows and macOS follow.
+  sound comes from the app itself, so only you hear it. Linux only for now; macOS and Windows follow.
 - While the computer's app plays, the game's music stops and, with the iPod in your inventory, the world gets quieter
   and others see headphones on you. A new setting, **Computer counts**, switches that off.
 - Scrolling and the volume bar set the computer app's own volume; apps that ignore it are marked "set it in the app".
 - Apps that offer playlists (Rhythmbox, Strawberry, ...) show them on the left of the fullscreen view; a click plays one.
 - In a Flatpak launcher (such as Prism from Flathub) the Computer page explains why it finds no apps and puts the
   command that fixes it into the chat.
+- Mute mutes the computer's app: its own volume goes to 0 and back (apps that ignore their volume are paused).
+  Leaving the world or closing the game pauses the app.
+- Spotify playlist shortcuts: links in `ipod/computer/spotify.txt` (`Name|link`) appear in the fullscreen view's
+  playlist panel and start in Spotify with a click.
 
 ## [0.8.0]
 

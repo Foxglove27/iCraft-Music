@@ -163,6 +163,7 @@ public class LocalMusic {
             Files.createDirectories(audiobookRoot());
             Files.createDirectories(podcastRoot());
             Files.createDirectories(libraryRoot().resolve("radio")); // the radio stations (see RadioStations)
+            Files.createDirectories(libraryRoot().resolve("computer")); // playlist shortcuts for the Computer row (AppShortcuts)
         } catch (IOException e) {
             LOGGER.warn("Could not create the library folders under {}", libraryRoot(), e);
         }

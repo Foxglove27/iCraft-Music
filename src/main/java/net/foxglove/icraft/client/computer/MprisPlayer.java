@@ -13,6 +13,10 @@ import org.freedesktop.dbus.interfaces.DBusInterface;
 public interface MprisPlayer extends DBusInterface {
     void PlayPause();
 
+    void Pause();
+
+    void Play();
+
     void Next();
 
     void Previous();
@@ -22,4 +26,7 @@ public interface MprisPlayer extends DBusInterface {
 
     /** Jumps to this position (microseconds) of the track with this id. */
     void SetPosition(DBusPath trackId, long positionMicros);
+
+    /** Opens and plays an address the app understands (Spotify: {@code spotify:playlist:...}). */
+    void OpenUri(String uri);
 }

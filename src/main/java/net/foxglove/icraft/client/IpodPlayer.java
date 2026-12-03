@@ -1140,7 +1140,7 @@ public class IpodPlayer {
     /** The iPod whose music plays now: the one the player started a song with, or the iPod in the dock that plays a disc. */
     @Nullable
     public static UUID playingIpod() {
-        if (ComputerRemote.isActive()) return null; // the computer's sound cannot be muted by us
+        if (ComputerRemote.isActive()) return ComputerRemote.ipod(); // the iPod that controls the app (mute works on it)
         if (current != null) return currentIpod;
         DockBlockEntity dock = DockControl.active();
         return dock != null ? dock.getIpod().get(ModDataComponents.IPOD_ID.get()) : null;

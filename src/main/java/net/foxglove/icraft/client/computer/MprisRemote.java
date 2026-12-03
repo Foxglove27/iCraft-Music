@@ -161,6 +161,16 @@ public final class MprisRemote implements MediaRemote {
     }
 
     @Override
+    public void pause(String appId) throws DBusException {
+        player(appId).Pause();
+    }
+
+    @Override
+    public void play(String appId) throws DBusException {
+        player(appId).Play();
+    }
+
+    @Override
     public void next(String appId) throws DBusException {
         player(appId).Next();
     }
@@ -203,7 +213,7 @@ public final class MprisRemote implements MediaRemote {
         MprisPlaylists source = connection.getRemoteObject(appId, PATH, MprisPlaylists.class);
         List<Playlist> list = new ArrayList<>();
         for (MprisPlaylist p : source.GetPlaylists(new UInt32(0), new UInt32(Math.min(count, MAX_PLAYLISTS)), order, false)) {
-            if (p.id != null && p.name != null && !p.name.isBlank()) list.add(new Playlist(p.id.getPath(), p.name.strip()));
+            if (p.id != null && p.name != null && !p.name.isBlank()) list.add(new Playlist(p.id.getPath(), p.name.strip(), false));
         }
         return list;
     }
@@ -211,6 +221,11 @@ public final class MprisRemote implements MediaRemote {
     @Override
     public void playPlaylist(String appId, String playlistId) throws DBusException {
         connection.getRemoteObject(appId, PATH, MprisPlaylists.class).ActivatePlaylist(new DBusPath(playlistId));
+    }
+
+    @Override
+    public void openUri(String appId, String uri) throws DBusException {
+        player(appId).OpenUri(uri);
     }
 
     @Override

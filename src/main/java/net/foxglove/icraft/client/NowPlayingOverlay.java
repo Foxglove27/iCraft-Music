@@ -102,8 +102,7 @@ public class NowPlayingOverlay {
         Shown own = null;
         boolean ownAudible = false;
         if (IpodPlayer.hasTrack()) {
-            // the computer's app (B21) cannot be muted by us, so it never shows "Muted"
-            boolean isMuted = !IpodPlayer.isComputer() && IpodMute.silences(IpodPlayer.playingIpod());
+            boolean isMuted = IpodMute.silences(IpodPlayer.playingIpod()); // the computer's app too (B21)
             own = new Shown(IpodPlayer.getNowPlaying().getString(),
                     isMuted ? muted : IpodPlayer.getNowPlayingSubtitle().getString(),
                     isMuted ? 0xFFFF8080 : 0xFFAAAAAA,

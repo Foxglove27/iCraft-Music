@@ -58,6 +58,19 @@ public final class IpodMute {
         return true;
     }
 
+    /**
+     * Ends the mute of the iPod {@code ipod} because its music can be heard again (the computer's app was played
+     * after a mute paused it, B21). While everything is muted, everything is unmuted.
+     */
+    public static void release(@Nullable UUID ipod) {
+        if (all) {
+            all = false;
+            say("message.icraft_music.unmuted_all");
+        } else if (ipod != null && IPODS.remove(ipod)) {
+            say("message.icraft_music.unmuted_ipod");
+        }
+    }
+
     /** Leaving or joining a world. */
     public static void reset() {
         all = false;

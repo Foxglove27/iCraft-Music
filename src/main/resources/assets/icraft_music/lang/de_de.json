@@ -221,7 +221,7 @@
   "screen.icraft_music.computer.stopped": "Gestoppt",
   "screen.icraft_music.computer.looking": "Suche Musik-Apps...",
   "screen.icraft_music.computer.none": "Auf diesem Computer läuft keine Musik. Starte Musik in Spotify, einem Browser oder einem anderen Player.",
-  "screen.icraft_music.computer.unsupported": "Die Zeile Computer geht vorerst nur unter Linux. Windows und macOS folgen später.",
+  "screen.icraft_music.computer.unsupported": "Die Zeile Computer geht vorerst nur unter Linux. macOS und Windows folgen später.",
   "screen.icraft_music.computer.unavailable": "Die Mediensteuerung des Computers ist nicht erreichbar (keine D-Bus-Sitzung).",
   "screen.icraft_music.computer.flatpak": "Dein Launcher läuft in einer Flatpak-Sandbox, die deine Musik-Apps verbirgt. Die Lösung steht im Chat.",
   "chat.icraft_music.flatpak.intro": "[iCraft] Die Flatpak-Sandbox deines Launchers verbirgt deine Musik-Apps vor dem iPod. Führe das einmal im Terminal aus (Klick kopiert es):",
@@ -229,8 +229,9 @@
   "chat.icraft_music.flatpak.restart": "Schließe den Launcher danach ganz und starte ihn neu.",
   "screen.icraft_music.fullscreen.volume_app": "Lautstärke: in der App einstellen",
   "screen.icraft_music.fullscreen.playlists": "Playlists",
+  "screen.icraft_music.fullscreen.playlists_hint": "Spotify zeigt hier von sich aus keine Playlists. Schreib Links in ipod/computer/spotify.txt in deinem Spielordner, einen pro Zeile: Name|Link",
   "manual.icraft_music.music.computer.title": "Computer",
-  "manual.icraft_music.music.computer.1": "Menü > Computer macht den iPod zur Fernbedienung für die Musik-App auf deinem Computer: Spotify, ein Browser-Tab, VLC und andere. Wähle die App; dann steuern das Rad, die Tasten und die Vollbildansicht sie, und der Bildschirm zeigt ihr Lied und Cover. Scrollen stellt die Lautstärke der App ein (manche Apps ignorieren das; dann steht es am Balken), und eine App mit Playlists zeigt sie links in der Vollbildansicht.",
-  "manual.icraft_music.music.computer.2": "Der Ton kommt aus der App selbst, also hörst nur du ihn: nicht über ein Dock, nicht über Lautsprecher, und Stumm schaltet ihn nicht leise. Musik auf dem iPod starten oder die letzte Zeile Fernbedienung aus beendet es.",
+  "manual.icraft_music.music.computer.1": "Menü > Computer macht den iPod zur Fernbedienung für die Musik-App auf deinem Computer: Spotify, ein Browser-Tab, VLC und andere. Wähle die App; dann steuern das Rad, die Tasten und die Vollbildansicht sie, und der Bildschirm zeigt ihr Lied und Cover. Scrollen stellt die Lautstärke der App ein (manche Apps ignorieren das; dann steht es am Balken), und eine App mit Playlists zeigt sie links in der Vollbildansicht. Für Spotify schreibst du Playlist-Links in ipod/computer/spotify.txt, einen pro Zeile als Name|Link.",
+  "manual.icraft_music.music.computer.2": "Der Ton kommt aus der App selbst, also hörst nur du ihn: nicht über ein Dock, nicht über Lautsprecher. Stumm dreht die Lautstärke der App auf 0 (eine App, die ihre Lautstärke ignoriert, wird stattdessen pausiert). Musik auf dem iPod starten oder die letzte Zeile Fernbedienung aus beendet es; die Welt verlassen pausiert die App.",
   "manual.icraft_music.music.computer.3": "Während die App spielt, stoppt die Spielmusik und die Welt wird leiser (wenn der iPod bei dir ist, nicht im Dock). Schalte Computer zählt in den Einstellungen aus, wenn du woanders zuhörst. Vorerst nur unter Linux. Läuft der Launcher als Flatpak (zum Beispiel Prism von Flathub), sieht er deine Apps zuerst nicht: Der Chat zeigt dann den Befehl, der es erlaubt."
 }
