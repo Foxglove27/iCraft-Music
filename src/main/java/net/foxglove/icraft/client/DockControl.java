@@ -138,6 +138,7 @@ public final class DockControl {
     public static void playRadio(GlobalPos dock, RadioStation station) {
         slideArmed = false;
         IpodPlayer.stop();
+        net.foxglove.icraft.client.computer.ComputerRemote.deactivate(); // one source at a time (B21)
         lastDock = dock;
         net.foxglove.icraft.client.ClientNet.send(new DockRadioPayload(dock.pos(), station.name(), station.url()));
     }
@@ -238,6 +239,7 @@ public final class DockControl {
     public static void playFiles(GlobalPos dock, List<FileItem> album, int startIndex, boolean book) {
         if (album.isEmpty() || startIndex < 0 || startIndex >= album.size()) return;
         IpodPlayer.stop();
+        net.foxglove.icraft.client.computer.ComputerRemote.deactivate(); // one source at a time (B21)
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) mc.player.displayClientMessage(Component.translatable("message.icraft_music.share.preparing"), true);
 
@@ -658,6 +660,7 @@ public final class DockControl {
     public static void play(GlobalPos dock, int index, double seconds) {
         slideArmed = false;
         IpodPlayer.stop(); // a file or disc playing in the player's ears makes way
+        net.foxglove.icraft.client.computer.ComputerRemote.deactivate(); // one source at a time (B21)
         lastDock = dock;
         net.foxglove.icraft.client.ClientNet.send(new DockControlPayload(dock.pos(), DockControlPayload.PLAY, index,
                 IpodSettings.shuffle(), IpodSettings.repeat().ordinal(), (int) Math.round(seconds * 20)));

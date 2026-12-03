@@ -88,6 +88,12 @@ public class ClientConfig {
                     "right channel. Off: every speaker plays both channels mixed together.")
             .define("stereoSpeakers", true);
 
+    public static final ModConfigSpec.BooleanValue COMPUTER_COUNTS_AS_PLAYING = BUILDER
+            .comment("While the iPod controls a music app on your computer (the Computer row) and that app plays, treat it",
+                    "like the iPod's own music: the game's music stops and the world gets quieter (world sounds). Switch",
+                    "off if you listen to the app somewhere else (also in the iPod's Settings)")
+            .define("computerCountsAsPlaying", true);
+
     // The full spec, handed to {@code ModContainer.registerConfig(...)} in the mod constructor.
     public static final ModConfigSpec SPEC = BUILDER.build();
 }

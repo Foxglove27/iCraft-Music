@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.9.0]
+
+### Added
+- **Computer**: a new Computer row in the iPod's menu turns the iPod into a remote for the music app on your
+  computer (Spotify, a browser tab, VLC and other players). The wheel, the keys and the fullscreen view play, pause,
+  skip and jump within the song; the screen and the now-playing panel show its title, artist, album and cover. The
+  sound comes from the app itself, so only you hear it. Linux only for now; Windows and macOS follow.
+- While the computer's app plays, the game's music stops and, with the iPod in your inventory, the world gets quieter
+  and others see headphones on you. A new setting, **Computer counts**, switches that off.
+
 ## [0.8.0]
 
 ### Added

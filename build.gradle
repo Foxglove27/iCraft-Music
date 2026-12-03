@@ -129,6 +129,23 @@ dependencies {
         version { strictly '[0.8.7,0.9)'; prefer '0.8.7' }
     }
 
+    // D-Bus for the Computer row on Linux (MPRIS media controls; MIT, bundled through jar-in-jar; see THIRD_PARTY.md).
+    // Its only dependency, slf4j-api, comes with Minecraft, so it is not bundled.
+    // (Minecraft pins slf4j-api to exactly 2.0.9; dbus-java asks for 2.0.17, so its own request is left out)
+    implementation('com.github.hypfvieh:dbus-java-core:5.2.2') { exclude group: 'org.slf4j' }
+    implementation('com.github.hypfvieh:dbus-java-transport-native-unixsocket:5.2.2') { exclude group: 'org.slf4j' }
+    additionalRuntimeClasspath('com.github.hypfvieh:dbus-java-core:5.2.2') { exclude group: 'org.slf4j' }
+    additionalRuntimeClasspath('com.github.hypfvieh:dbus-java-transport-native-unixsocket:5.2.2') { exclude group: 'org.slf4j' }
+    jarJar(implementation('com.github.hypfvieh:dbus-java-core')) {
+        exclude group: 'org.slf4j'
+        version { strictly '[5.2.2,6)'; prefer '5.2.2' }
+    }
+    jarJar(implementation('com.github.hypfvieh:dbus-java-transport-native-unixsocket')) {
+        exclude group: 'org.slf4j'
+        exclude group: 'com.github.hypfvieh', module: 'dbus-java-core' // bundled once, above
+        version { strictly '[5.2.2,6)'; prefer '5.2.2' }
+    }
+
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"

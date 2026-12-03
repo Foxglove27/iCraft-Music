@@ -18,6 +18,7 @@
 - **Music, audiobooks and podcasts**: separate menus. Audiobooks and podcasts remember where you stopped.
 - **Recently played**: the last 20 albums, books and shows you played, one click to go on with them (also in the fullscreen view).
 - **Internet radio**: play MP3, AAC and Ogg Vorbis radio streams, in your ears or at your dock (if the server allows it), with the song title when the station sends it.
+- **Computer**: the iPod as a remote for the music app on your computer (Spotify, a browser tab, VLC, ...), with its song and cover on the screen (Linux for now).
 - **Music discs**: load up to 32 discs (also from other mods) into an iPod and play them like an album, with shuffle and repeat.
 - **Docking station and speakers**: dock your iPod, link up to four speakers (or 2x4 speaker walls) and the music plays from the blocks.
 - **Manual**: the iCraft Manual (a book and a redstone dust) explains everything in the game, with a contents list, recipes and pictures; new players get one on their first join. The iPod's menu has a **Manual** row that opens it too.
@@ -45,7 +46,7 @@ ipod/
   radio/                  optional: internet radio stations, see Internet radio below
 ```
 
-4. Right-click the iPod and pick Music, Audiobooks, Podcasts, Radio, Recently played or Search.
+4. Right-click the iPod and pick Music, Audiobooks, Podcasts, Radio, Computer, Recently played or Search.
 
 ### Internet radio
 
@@ -56,6 +57,15 @@ Put a station into `ipod/radio/`: its `.pls` or `.m3u` file (most station websit
 - At your dock, the station plays for everybody near it only if the server allows it (`allowDockRadio=true` in the world's `serverconfig/icraft_music-server.toml`, off by default). Every listener's game then connects to the station itself; nothing goes through the server. A dock's radio never connects to addresses in a local network, so another player cannot make your game reach devices in your home network. Without the switch, a station at your dock plays for you alone.
 - iCraft only plays the stream; it records and stores nothing. Each station's own terms of use apply.
 
+### Computer
+
+Menu > Computer lists the music apps running on your computer (Spotify, Firefox or Chrome tabs, VLC, Rhythmbox and any other player that offers the system's media controls). Pick one, and the iPod controls it: the wheel, the keys and the fullscreen view's buttons play, pause, skip and jump within the song, and the screen and the now-playing panel show its title, artist and cover. By default the iPod follows whichever app plays; a picked app stays picked until it closes.
+
+- The sound comes from the app, not from Minecraft: only you hear it, never through a dock or speakers, and Mute does not silence it.
+- Starting music on the iPod, or the last row **Stop remote**, ends it; the app plays on.
+- While the app plays, the game's music stops and, while the iPod is in your inventory (not in a dock), the world gets quieter and others see headphones on you. Settings > Computer counts switches this off.
+- **Linux only for now** (MPRIS over D-Bus, through the bundled dbus-java library). Windows and macOS follow in a later version. Covers from the internet (Spotify) are kept in `icraft_music-computer-covers` in the game folder (the last 20).
+
 ### Extra folders and network shares
 
 `config/icraft_music-client.toml` has three lists, `extraMusicFolders`, `extraAudiobookFolders` and `extraPodcastFolders`. Add absolute paths (for example `/mnt/nas/music`); they are merged with the local folders and show up under a separate **NAS** menu. Mount the share in your operating system first; `smb://` addresses do not work. If your launcher is a Flatpak (for example Prism on Linux), give it access to the folder as well, e.g. `flatpak override --user --filesystem=/mnt/nas/music:ro org.prismlauncher.PrismLauncher`.
@@ -64,7 +74,7 @@ Put a station into `ipod/radio/`: its `.pls` or `.m3u` file (most station websit
 
 Most players never need these; the in-game manual leaves them out.
 
-- `config/icraft_music-client.toml` (your own game): `volume`, `shuffle`, `repeat` (`OFF`, `LIST`, `ONE`) `bassBoost` (`OFF`, `LOW`, `MEDIUM`, `HIGH`) and `worldSounds` (`NORMAL`, `QUIETER`, `QUIET`, `VERY_QUIET`: how loud the world stays while music plays on you) `stereoSpeakers` (speakers left and right of a dock play the left and right channel, default on), `silenceBackgroundMusic` (the game's own music stops while iCraft plays for you, default on) and `downloadSharedFiles` (see File sharing) and `dockDisplay` (the label above a playing dock, default on), `showHeadphones` (headphones on listening players, default on) and `wallpaper` (your own picture from `ipod/wallpaper/` behind the iPod's screen and in the fullscreen view, default off) are all also set in the iPod's Settings, which has a "Reset to defaults" row (everything except the volume). `wallpaperFile` (the chosen picture's file name in `ipod/wallpaper/`, empty = the first one) is set by the fullscreen view's Wallpaper button. The extra folders above and `radioStations` (see Internet radio) are only in the file.
+- `config/icraft_music-client.toml` (your own game): `volume`, `shuffle`, `repeat` (`OFF`, `LIST`, `ONE`) `bassBoost` (`OFF`, `LOW`, `MEDIUM`, `HIGH`) and `worldSounds` (`NORMAL`, `QUIETER`, `QUIET`, `VERY_QUIET`: how loud the world stays while music plays on you) `stereoSpeakers` (speakers left and right of a dock play the left and right channel, default on), `silenceBackgroundMusic` (the game's own music stops while iCraft plays for you, default on) and `downloadSharedFiles` (see File sharing) and `dockDisplay` (the label above a playing dock, default on), `showHeadphones` (headphones on listening players, default on), `computerCountsAsPlaying` (the computer's app counts as music playing on you, see Computer, default on) and `wallpaper` (your own picture from `ipod/wallpaper/` behind the iPod's screen and in the fullscreen view, default off) are all also set in the iPod's Settings, which has a "Reset to defaults" row (everything except the volume). `wallpaperFile` (the chosen picture's file name in `ipod/wallpaper/`, empty = the first one) is set by the fullscreen view's Wallpaper button. The extra folders above and `radioStations` (see Internet radio) are only in the file.
 - `icraft_music-recent.json` (in the game folder, written by the mod): the Recently played list. Delete it to empty the list.
 - `serverconfig/icraft_music-server.toml` (in the world folder, set by the server owner): `giveManualOnFirstJoin` (default on), `allowDockRadio` (radio at docks for everybody, default off; see Internet radio) and the file sharing settings below.
 

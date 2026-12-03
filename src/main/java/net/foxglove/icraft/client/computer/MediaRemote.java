@@ -1,0 +1,33 @@
+package net.foxglove.icraft.client.computer;
+
+import java.util.List;
+
+/**
+ * The media controls of one operating system (B21): which music apps run, what they play, and the buttons. One
+ * implementation per system (Linux: {@link MprisRemote}); Windows and macOS come later. No Minecraft classes.
+ *
+ * <p>Every method may block for a moment (it asks other programs), so only the "iCraft computer" thread of
+ * {@link ComputerRemote} calls them, never the game's render or tick thread. Any of them may throw: the caller
+ * catches everything.
+ */
+public interface MediaRemote extends AutoCloseable {
+
+    /** The apps that are running now, each with its current track. Empty when none runs. */
+    List<MediaApp> poll() throws Exception;
+
+    void playPause(String appId) throws Exception;
+
+    void next(String appId) throws Exception;
+
+    void previous(String appId) throws Exception;
+
+    /** Jumps forwards (positive) or backwards (negative) within the track. */
+    void seek(String appId, double offsetSeconds) throws Exception;
+
+    /** Jumps to this second of the track {@code trackId} (the app ignores it if another track plays by now). */
+    void setPosition(String appId, String trackId, double seconds) throws Exception;
+
+    /** Lets go of the connection. Never throws. */
+    @Override
+    void close();
+}

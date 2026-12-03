@@ -17,6 +17,7 @@ public final class HeadphonesSender {
         IpodColor color = null;
         if (IpodPlayer.playsOnYou()) color = IpodPlayer.playingColor();
         if (color == null && DockClientPlayer.playsOnYou()) color = DockClientPlayer.playingColor();
+        if (color == null) color = net.foxglove.icraft.client.computer.ComputerRemote.playingColor(); // B21
         int want = color == null ? -1 : color.ordinal();
         if (want != sent && ClientNet.connected()) {
             ClientNet.send(new ListeningPayload(want));

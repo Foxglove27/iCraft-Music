@@ -48,7 +48,8 @@ public final class WorldSoundFader {
     /** Once per client tick: moves the factor toward its target and sets the volume of the sounds that play. */
     public static void tick() {
         Minecraft mc = Minecraft.getInstance();
-        float target = (IpodPlayer.playsOnYou() || DockClientPlayer.playsOnYou())
+        float target = (IpodPlayer.playsOnYou() || DockClientPlayer.playsOnYou()
+                || net.foxglove.icraft.client.computer.ComputerRemote.playsOnYou()) // the computer's app (B21)
                 ? IpodSettings.worldSounds().volume() : 1.0F;
         float now = factor;
         if (now < target) now = Math.min(target, now + STEP);

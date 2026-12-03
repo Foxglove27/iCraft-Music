@@ -187,7 +187,7 @@ public class IpodFullscreenScreen extends Screen {
             g.drawCenteredString(this.font, title, 0, 0, 0xFFFFFFFF);
             g.pose().popPose();
 
-            boolean muted = IpodMute.silences(IpodPlayer.playingIpod());
+            boolean muted = !IpodPlayer.isComputer() && IpodMute.silences(IpodPlayer.playingIpod()); // the computer's app cannot be muted by us
             if (muted) {
                 // "Muted" can be clicked to unmute: white and underlined while the mouse is over it
                 boolean hover = onMutedLine(mouseX, mouseY) && !overPanel(mouseX, mouseY);
@@ -231,7 +231,7 @@ public class IpodFullscreenScreen extends Screen {
 
     // over the "Muted" line (only while the playing iPod is muted for this player): a click there unmutes
     private boolean onMutedLine(double mouseX, double mouseY) {
-        if (!IpodPlayer.hasTrack() || !IpodMute.silences(IpodPlayer.playingIpod())) return false;
+        if (!IpodPlayer.hasTrack() || IpodPlayer.isComputer() || !IpodMute.silences(IpodPlayer.playingIpod())) return false;
         int half = this.font.width(mutedText()) / 2;
         return mouseX >= this.width / 2.0 - half - 2 && mouseX < this.width / 2.0 + half + 2
                 && mouseY >= subtitleY() - 2 && mouseY < subtitleY() + 11;
@@ -301,7 +301,8 @@ public class IpodFullscreenScreen extends Screen {
     }
 
     private void drawButtons(GuiGraphics g, int mouseX, int mouseY) {
-        boolean live = IpodPlayer.isLive(); // a radio station: shuffle and repeat mean nothing, so they are not shown
+        // a radio station or the computer's app (B21): our shuffle and repeat mean nothing there, so they are not shown
+        boolean live = IpodPlayer.isLive() || IpodPlayer.isComputer();
         if (!live) drawButtonBack(g, shuffleX, mouseX, mouseY, false);
         drawButtonBack(g, prevX, mouseX, mouseY, hold == Hold.PREVIOUS);
         drawButtonBack(g, playX, mouseX, mouseY, false);
@@ -395,7 +396,7 @@ public class IpodFullscreenScreen extends Screen {
     private void drawButtonTooltip(GuiGraphics g, int mouseX, int mouseY) {
         if (!IpodPlayer.hasTrack() || overPanel(mouseX, mouseY)) return;
         Component tip = null;
-        boolean live = IpodPlayer.isLive();
+        boolean live = IpodPlayer.isLive() || IpodPlayer.isComputer();
         if (!live && onButton(shuffleX, mouseX, mouseY)) {
             tip = Component.translatable("screen.icraft_music.ipod.setting",
                     Component.translatable("screen.icraft_music.ipod.shuffle"),
@@ -790,7 +791,7 @@ public class IpodFullscreenScreen extends Screen {
 
         // 4) the buttons (only while something is loaded, as only then are they drawn)
         if (IpodPlayer.hasTrack()) {
-            boolean live = IpodPlayer.isLive(); // no shuffle or repeat buttons for a radio station
+            boolean live = IpodPlayer.isLive() || IpodPlayer.isComputer(); // no shuffle or repeat buttons for a station or the computer
             if (!live && onButton(shuffleX, mouseX, mouseY)) {
                 IpodSettings.toggleShuffle();
                 return true;

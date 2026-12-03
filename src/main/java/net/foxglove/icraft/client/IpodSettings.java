@@ -5,7 +5,7 @@ import net.foxglove.icraft.ClientConfig;
 import net.foxglove.icraft.RepeatMode;
 import net.foxglove.icraft.WorldSounds;
 
-/** The iPod's Settings: shuffle, repeat, bass boost, world sounds and three on/off switches (stereo speakers, game music, shared downloads). Global (not per iPod); read from the config once and saved when the screen closes. */
+/** The iPod's Settings: shuffle, repeat, bass boost, world sounds and on/off switches (stereo speakers, game music, shared downloads, dock display, headphones, wallpaper, computer). Global (not per iPod); read from the config once and saved when the screen closes. */
 public class IpodSettings {
     private static boolean shuffle;
     private static RepeatMode repeat = RepeatMode.OFF;
@@ -126,6 +126,15 @@ public class IpodSettings {
         flip(ClientConfig.SHOW_HEADPHONES);
     }
 
+    /** The computer's app counts as music playing on you (B21): game music off, world quieter. Read every tick. */
+    public static boolean computerCountsAsPlaying() {
+        return flag(ClientConfig.COMPUTER_COUNTS_AS_PLAYING);
+    }
+
+    public static void toggleComputerCountsAsPlaying() {
+        flip(ClientConfig.COMPUTER_COUNTS_AS_PLAYING);
+    }
+
     /** Your own picture behind the iPod's display (B22). */
     public static boolean wallpaper() {
         return flag(ClientConfig.WALLPAPER);
@@ -185,6 +194,7 @@ public class IpodSettings {
         ClientConfig.DOCK_DISPLAY.set(ClientConfig.DOCK_DISPLAY.getDefault());
         ClientConfig.SHOW_HEADPHONES.set(ClientConfig.SHOW_HEADPHONES.getDefault());
         ClientConfig.WALLPAPER.set(ClientConfig.WALLPAPER.getDefault());
+        ClientConfig.COMPUTER_COUNTS_AS_PLAYING.set(ClientConfig.COMPUTER_COUNTS_AS_PLAYING.getDefault());
         changed = true;
         save(); // also writes the four switches above
         if (shuffle != shuffleWas) IpodPlayer.shuffleChanged();

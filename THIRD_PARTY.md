@@ -21,6 +21,15 @@ build of the same library; iCraft only uses its public `javazoom.jl.decoder` cla
 - Included unmodified inside the iCraft jar (`META-INF/jarjar/`, loaded through NeoForge jar-in-jar). Only its AAC
   decoder is used; the MP4 container and chapter reading is done by iCraft's own `Mp4File`.
 
+## dbus-java 5.2.2 (the Computer row on Linux)
+
+- Project: <https://github.com/hypfvieh/dbus-java>
+- Maven: `com.github.hypfvieh:dbus-java-core:5.2.2` and `com.github.hypfvieh:dbus-java-transport-native-unixsocket:5.2.2`
+- Licence: MIT (<https://github.com/hypfvieh/dbus-java/blob/master/LICENSE>)
+- Included unmodified inside the iCraft jar (`META-INF/jarjar/`, loaded through NeoForge jar-in-jar). It talks to the
+  music apps through the MPRIS media controls on the D-Bus session bus. Its only dependency, SLF4J, comes with
+  Minecraft and is not bundled.
+
 ## Apple Lossless (ALAC) decoder (for .m4a and .m4b files in Apple Lossless format)
 
 - Source: the Java Apple Lossless decoder by Peter McQuillan (<https://github.com/soiaf/Java-Apple-Lossless-decoder>,

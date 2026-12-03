@@ -12,6 +12,7 @@ import net.foxglove.icraft.client.audio.RecentlyPlayed;
 import net.foxglove.icraft.client.audio.LocalMusic;
 import net.foxglove.icraft.block.DockPlayback;
 import net.foxglove.icraft.client.audio.DiscAudio;
+import net.foxglove.icraft.client.computer.ComputerRemote;
 import net.foxglove.icraft.client.radio.LiveRadio;
 import net.foxglove.icraft.client.radio.RadioException;
 import net.foxglove.icraft.client.radio.RadioStation;
@@ -132,6 +133,7 @@ public class IpodPlayer {
      */
     @Nullable
     public static Timeline timeline() {
+        if (ComputerRemote.isActive()) return ComputerRemote.timeline(); // the app on the computer (B21)
         if (DockControl.isActive()) return DockControl.timeline(); // the dock plays: the server's clock knows
         if (!(current instanceof IpodSoundInstance sound) || !sound.isFile()) return null;
         double end = currentItemEnd; // a chapter inside a longer file ends here; -1 = at the end of the file
@@ -165,6 +167,10 @@ public class IpodPlayer {
      * fullscreen view's time bar. Works like {@link #skipSeconds}: ignored while paused, the end counts as finished.
      */
     public static void seekTo(double seconds) {
+        if (ComputerRemote.isActive()) {
+            ComputerRemote.seekTo(seconds);
+            return;
+        }
         Timeline time = timeline();
         if (time == null || !canSkipSeconds()) return;
         double delta = Math.clamp(seconds, 0, time.length()) - time.seconds();
@@ -172,10 +178,12 @@ public class IpodPlayer {
     }
 
     public static Component getNowPlaying() {
+        if (ComputerRemote.isActive()) return ComputerRemote.title();
         return DockControl.isActive() ? DockControl.currentName() : currentName;
     }
 
     public static Component getNowPlayingSubtitle() {
+        if (ComputerRemote.isActive()) return ComputerRemote.subtitle();
         if (DockControl.isActive()) return DockControl.currentSubtitle();
         LiveRadio radio = currentRadio;
         return radio != null ? RadioText.subtitle(radio) : currentSubtitle; // a station: its song title, or what it does
@@ -184,6 +192,7 @@ public class IpodPlayer {
     /** The address of the station that plays for this player (in the ears, or at their dock), or null. */
     @Nullable
     public static String playingStationUrl() {
+        if (ComputerRemote.isActive()) return null;
         if (DockControl.isActive()) return DockControl.radioUrl();
         RadioStation station = currentStation;
         return currentRadio != null && station != null ? station.url() : null;
@@ -191,16 +200,19 @@ public class IpodPlayer {
 
     /** True while a radio station plays (here or at the player's dock): no time bar, no skipping within it. */
     public static boolean isLive() {
+        if (ComputerRemote.isActive()) return false;
         if (DockControl.isActive()) return DockControl.isRadio();
         return current instanceof IpodSoundInstance sound && sound.isLive();
     }
 
     @Nullable
     public static Path getNowPlayingCover() {
+        if (ComputerRemote.isActive()) return ComputerRemote.cover();
         return DockControl.isActive() ? DockControl.currentCover() : currentCover;
     }
 
     public static ItemStack getNowPlayingDisc() {
+        if (ComputerRemote.isActive()) return ItemStack.EMPTY;
         return DockControl.isActive() ? DockControl.currentDiscStack() : currentDisc;
     }
 
@@ -735,6 +747,7 @@ public class IpodPlayer {
 
     /** True while a file (music or audiobook chapter) is playing, so holding Next/Previous can skip within it. */
     public static boolean canSkipSeconds() {
+        if (ComputerRemote.isActive()) return ComputerRemote.canSeek();
         if (DockControl.isActive()) return !DockControl.isRadio(); // a station has no position to skip in
         return current instanceof IpodSoundInstance sound && sound.isFile() && !sound.isLive() && started;
     }
@@ -745,6 +758,10 @@ public class IpodPlayer {
      * the new position, like a relink.
      */
     public static void skipSeconds(double delta) {
+        if (ComputerRemote.isActive()) {
+            if (ComputerRemote.isPlaying()) ComputerRemote.skipSeconds(delta); // ignored while paused, like our own
+            return;
+        }
         if (DockControl.isActive()) {
             if (!DockControl.isPaused()) DockControl.skipSeconds(delta);
             return;
@@ -786,6 +803,7 @@ public class IpodPlayer {
                               Component name, Component subtitle, @Nullable Path cover, @Nullable UUID ipod) {
         Minecraft mc = Minecraft.getInstance();
         DockControl.stop(); // a disc the dock plays makes way for what the player starts now
+        ComputerRemote.deactivate(); // so does the computer (one source at a time, B21)
         List<SoundInstance> retiring = new ArrayList<>(); // the old sounds still hold their audio channels for a moment
         if (current != null) retiring.add(current);
         retiring.addAll(extras);
@@ -948,6 +966,18 @@ public class IpodPlayer {
         return null;
     }
 
+    /** The iPod with this ID in the player's inventory (or on the cursor), or null (also when it sits in a dock). */
+    @Nullable
+    public static ItemStack carriedIpod(@Nullable UUID id) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null ? findIpod(mc.player, id) : null;
+    }
+
+    /** True while Computer mode is on (B21): the controls and the display belong to the app on the computer. */
+    public static boolean isComputer() {
+        return ComputerRemote.isActive();
+    }
+
     private static boolean isIpodWithId(ItemStack stack, UUID id) {
         return stack.getItem() instanceof IpodItem && id.equals(stack.get(ModDataComponents.IPOD_ID.get()));
     }
@@ -998,6 +1028,10 @@ public class IpodPlayer {
     }
 
     public static void togglePause() {
+        if (ComputerRemote.isActive()) {
+            ComputerRemote.playPause();
+            return;
+        }
         if (DockControl.isActive()) {
             DockControl.togglePause();
             return;
@@ -1017,6 +1051,7 @@ public class IpodPlayer {
 
     /** Starts a list. {@code audiobook}: chapters in order, no shuffle or repeat. */
     public static void playQueue(List<Runnable> tracks, int index, boolean audiobook) {
+        ComputerRemote.deactivate(); // iPod music ends Computer mode (B21)
         queue = tracks;
         queueIsBook = audiobook;
         consecutiveFailures = 0;
@@ -1027,6 +1062,10 @@ public class IpodPlayer {
     }
 
     public static void next() {
+        if (ComputerRemote.isActive()) {
+            ComputerRemote.next();
+            return;
+        }
         if (DockControl.isActive()) {
             DockControl.next();
             return;
@@ -1035,6 +1074,10 @@ public class IpodPlayer {
     }
 
     public static void previous() {
+        if (ComputerRemote.isActive()) {
+            ComputerRemote.previous();
+            return;
+        }
         if (DockControl.isActive()) {
             DockControl.previous();
             return;
@@ -1052,10 +1095,12 @@ public class IpodPlayer {
 
     // Pause/Play only works while a song is loaded
     public static boolean canTogglePause() {
+        if (ComputerRemote.isActive()) return ComputerRemote.hasTrack();
         return DockControl.isActive() || isPlaying();
     }
 
     public static boolean isPaused() {
+        if (ComputerRemote.isActive()) return ComputerRemote.isPaused();
         return DockControl.isActive() ? DockControl.isPaused() : paused;
     }
 
@@ -1066,6 +1111,7 @@ public class IpodPlayer {
     }
 
     public static boolean isPlaying() {
+        if (ComputerRemote.isActive()) return ComputerRemote.hasTrack(); // (paused or not, like the dock: see isPaused)
         if (DockControl.isActive()) return true; // (paused or not: see isPaused)
         return current != null && Minecraft.getInstance().getSoundManager().isActive(current);
     }
@@ -1094,12 +1140,14 @@ public class IpodPlayer {
     /** The iPod whose music plays now: the one the player started a song with, or the iPod in the dock that plays a disc. */
     @Nullable
     public static UUID playingIpod() {
+        if (ComputerRemote.isActive()) return null; // the computer's sound cannot be muted by us
         if (current != null) return currentIpod;
         DockBlockEntity dock = DockControl.active();
         return dock != null ? dock.getIpod().get(ModDataComponents.IPOD_ID.get()) : null;
     }
 
     public static boolean hasTrack() {
+        if (ComputerRemote.isActive()) return ComputerRemote.hasTrack();
         return DockControl.isActive() || !currentName.getString().isEmpty();
     }
 

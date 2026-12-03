@@ -34,6 +34,7 @@ public class ClientEvents {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         IpodPlayer.stop();
+        net.foxglove.icraft.client.computer.ComputerRemote.deactivate(); // the app plays on; the iPod lets go of it
         DockClientPlayer.stopAll();
         IpodMute.reset();
         HeadphonesSender.reset();
@@ -51,7 +52,8 @@ public class ClientEvents {
     public static void onPlaySound(PlaySoundEvent event) {
         SoundInstance sound = event.getSound();
         if (sound != null && sound.getSource() == SoundSource.MUSIC && silenceBackgroundMusic()
-                && (IpodPlayer.isListening() || DockClientPlayer.hasActiveSounds())) {
+                && (IpodPlayer.isListening() || DockClientPlayer.hasActiveSounds()
+                    || net.foxglove.icraft.client.computer.ComputerRemote.countsForGameMusic())) {
             event.setSound(null);
         }
     }
@@ -76,6 +78,7 @@ public class ClientEvents {
         IpodPlayer.clientTick();
         net.foxglove.icraft.client.audio.WorldSoundFader.tick();
         DockControl.tick();
+        net.foxglove.icraft.client.computer.ComputerRemote.tick();
         HeadphonesSender.tick();
         net.foxglove.icraft.client.share.SharedFiles.tick();
         ModKeyMappings.tick(net.minecraft.client.Minecraft.getInstance().screen != null);
