@@ -145,7 +145,7 @@ public class IpodScreen extends Screen {
     private static final int SETTING_DOCK_DISPLAY = 7;
     private static final int SETTING_HEADPHONES = 8;
     private static final int SETTING_WALLPAPER = 9;
-    private static final int SETTING_COMPUTER = 10; // the computer's app counts as playing (B21)
+    private static final int SETTING_PAUSE_ON_LEAVE = 10; // leaving pauses the computer's app (B21)
     private static final int SETTING_RESET = 11; // opens the confirmation page
     private static final int SETTING_ROWS = 12;
     // the confirmation page for the reset: Cancel first, so a hasty click changes nothing
@@ -1037,16 +1037,16 @@ public class IpodScreen extends Screen {
         }
         if (index == SETTING_STEREO || index == SETTING_GAME_MUSIC || index == SETTING_DOWNLOADS
                 || index == SETTING_DOCK_DISPLAY || index == SETTING_HEADPHONES || index == SETTING_WALLPAPER
-                || index == SETTING_COMPUTER) {
+                || index == SETTING_PAUSE_ON_LEAVE) {
             boolean on = index == SETTING_STEREO ? IpodSettings.stereoSpeakers()
-                    : index == SETTING_COMPUTER ? IpodSettings.computerCountsAsPlaying()
+                    : index == SETTING_PAUSE_ON_LEAVE ? IpodSettings.pauseAppOnLeave()
                     : index == SETTING_GAME_MUSIC ? IpodSettings.silenceBackgroundMusic()
                     : index == SETTING_DOWNLOADS ? IpodSettings.downloadSharedFiles()
                     : index == SETTING_HEADPHONES ? IpodSettings.showHeadphones()
                     : index == SETTING_WALLPAPER ? IpodSettings.wallpaper() : IpodSettings.dockDisplay();
             return Component.translatable("screen.icraft_music.ipod.setting",
                     Component.translatable(index == SETTING_STEREO ? "screen.icraft_music.ipod.stereo"
-                            : index == SETTING_COMPUTER ? "screen.icraft_music.ipod.computer_counts"
+                            : index == SETTING_PAUSE_ON_LEAVE ? "screen.icraft_music.ipod.pause_on_leave"
                             : index == SETTING_GAME_MUSIC ? "screen.icraft_music.ipod.game_music"
                             : index == SETTING_DOWNLOADS ? "screen.icraft_music.ipod.downloads"
                             : index == SETTING_HEADPHONES ? "screen.icraft_music.ipod.headphones"
@@ -1167,8 +1167,8 @@ public class IpodScreen extends Screen {
                     IpodSettings.toggleShowHeadphones();
                 } else if (selected == SETTING_WALLPAPER) {
                     IpodSettings.toggleWallpaper();
-                } else if (selected == SETTING_COMPUTER) {
-                    IpodSettings.toggleComputerCountsAsPlaying();
+                } else if (selected == SETTING_PAUSE_ON_LEAVE) {
+                    IpodSettings.togglePauseAppOnLeave();
                 } else if (selected == SETTING_RESET) {
                     goTo(Page.CONFIRM_RESET, CONFIRM_CANCEL); // ask first
                 } else {

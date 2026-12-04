@@ -126,13 +126,13 @@ public class IpodSettings {
         flip(ClientConfig.SHOW_HEADPHONES);
     }
 
-    /** The computer's app counts as music playing on you (B21): game music off, world quieter. Read every tick. */
-    public static boolean computerCountsAsPlaying() {
-        return flag(ClientConfig.COMPUTER_COUNTS_AS_PLAYING);
+    /** Leaving the world or closing the game pauses the computer's app (B21). Read every tick. */
+    public static boolean pauseAppOnLeave() {
+        return flag(ClientConfig.PAUSE_APP_ON_LEAVE);
     }
 
-    public static void toggleComputerCountsAsPlaying() {
-        flip(ClientConfig.COMPUTER_COUNTS_AS_PLAYING);
+    public static void togglePauseAppOnLeave() {
+        flip(ClientConfig.PAUSE_APP_ON_LEAVE);
     }
 
     /** Your own picture behind the iPod's display (B22). */
@@ -194,7 +194,7 @@ public class IpodSettings {
         ClientConfig.DOCK_DISPLAY.set(ClientConfig.DOCK_DISPLAY.getDefault());
         ClientConfig.SHOW_HEADPHONES.set(ClientConfig.SHOW_HEADPHONES.getDefault());
         ClientConfig.WALLPAPER.set(ClientConfig.WALLPAPER.getDefault());
-        ClientConfig.COMPUTER_COUNTS_AS_PLAYING.set(ClientConfig.COMPUTER_COUNTS_AS_PLAYING.getDefault());
+        ClientConfig.PAUSE_APP_ON_LEAVE.set(ClientConfig.PAUSE_APP_ON_LEAVE.getDefault());
         changed = true;
         save(); // also writes the four switches above
         if (shuffle != shuffleWas) IpodPlayer.shuffleChanged();

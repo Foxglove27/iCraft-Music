@@ -897,12 +897,17 @@ public class IpodFullscreenScreen extends Screen {
             return;
         }
         int hovered = playlistAt(mouseX, mouseY);
+        String active = ComputerRemote.activePlaylistId(); // the one the app plays now gets a »
+        String activeShortcut = ComputerRemote.activeShortcutId(); // a shortcut: the one clicked, as far as the game can tell
         for (int row = 0; row < playlistRowsShown(); row++) {
             int index = playlistScroll + row;
             if (index >= list.size()) break;
+            Playlist playlist = list.get(index);
             int rowY = y + 12 + row * RESULT_H;
             if (index == hovered) g.fill(x + 1, rowY, x + w - 1, rowY + RESULT_H, accent);
-            g.drawString(this.font, fit(list.get(index).name(), w - 6), x + 3, rowY + 2, 0xFFFFFFFF, false);
+            boolean playing = playlist.id().equals(playlist.shortcut() ? activeShortcut : active);
+            String name = playing ? "\u00BB " + playlist.name() : playlist.name();
+            g.drawString(this.font, fit(name, w - 6), x + 3, rowY + 2, 0xFFFFFFFF, false);
         }
     }
 

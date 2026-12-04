@@ -1,5 +1,6 @@
 package net.foxglove.icraft.client.computer;
 
+import org.freedesktop.dbus.Container;
 import org.freedesktop.dbus.DBusPath;
 import org.freedesktop.dbus.connections.impl.DBusConnection;
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder;
@@ -216,6 +217,34 @@ public final class MprisRemote implements MediaRemote {
             if (p.id != null && p.name != null && !p.name.isBlank()) list.add(new Playlist(p.id.getPath(), p.name.strip(), false));
         }
         return list;
+    }
+
+    @Override
+    @Nullable
+    public String activePlaylist(String appId) throws DBusException {
+        Object active;
+        try {
+            active = propertiesOf(appId).Get(PLAYLISTS_INTERFACE, "ActivePlaylist");
+        } catch (RuntimeException e) {
+            return null; // the app does not offer playlists
+        }
+        // MPRIS sends a "maybe playlist", type (b(oss)): a flag "valid", then the playlist (id, name, icon)
+        Object[] maybe = parts(active);
+        if (maybe == null || maybe.length < 2 || !flag(maybe[0])) return null;
+        Object[] playlist = parts(maybe[1]);
+        if (playlist == null || playlist.length < 1) return null;
+        String id = text(playlist[0]);
+        return id.isEmpty() ? null : id;
+    }
+
+    // the fields of a D-Bus struct: dbus-java hands one inside a Variant over as an array, a list or a Struct
+    @Nullable
+    private static Object[] parts(@Nullable Object o) {
+        o = value(o);
+        if (o instanceof Object[] array) return array;
+        if (o instanceof List<?> list) return list.toArray();
+        if (o instanceof Container struct) return struct.getParameters();
+        return null;
     }
 
     @Override

@@ -42,6 +42,10 @@ public interface MediaRemote extends AutoCloseable {
     @Nullable
     List<Playlist> playlists(String appId) throws Exception;
 
+    /** The id of the playlist the app plays now (an id from {@link #playlists}), or null when it does not say. */
+    @Nullable
+    String activePlaylist(String appId) throws Exception;
+
     /** Starts one of the app's playlists (an id from {@link #playlists}). */
     void playPlaylist(String appId, String playlistId) throws Exception;
 

@@ -23,9 +23,9 @@ import java.util.stream.Stream;
  * <ul>
  *     <li>the folder {@code <game dir>/ipod/radio/}: a {@code .pls} or {@code .m3u} file is one station (named
  *     after the file, its addresses are the stream and its mirrors); a {@code .txt} file holds one station per
- *     line, {@code Name|address} or just an address. A picture with the same name ({@code Cool FM.png}) is the
+ *     line, {@code Name | address}, {@code address #Name} or just an address. A picture with the same name ({@code Cool FM.png}) is the
  *     station's cover, else {@code cover.png} (or .jpg) in the folder;</li>
- *     <li>the client config list {@code radioStations} ({@code Name|address}), shown after the folder's.</li>
+ *     <li>the client config list {@code radioStations} (the same forms), shown after the folder's.</li>
  * </ul>
  */
 public final class RadioStations {
@@ -33,6 +33,7 @@ public final class RadioStations {
     private static final long MAX_FILE_BYTES = 64 * 1024;
     private static final int MAX_STATIONS = 200;
     private static final Set<String> REPORTED = new HashSet<>(); // problems already logged once
+    private static final java.util.regex.Pattern ADDRESS_COMMENT = java.util.regex.Pattern.compile("(\\S+)\\s+#(.*)");
     private static final String[] PICTURES = {".png", ".jpg", ".jpeg"};
 
     private static List<RadioStation> stations = List.of();
@@ -71,7 +72,7 @@ public final class RadioStations {
             if (station != null) {
                 found.add(station);
             } else if (!line.isBlank()) {
-                warnOnce("config:" + line, "Ignoring the radio station \"" + line + "\" in the client config (expected Name|http(s)://address)", null);
+                warnOnce("config:" + line, "Ignoring the radio station \"" + line + "\" in the client config (expected Name | http(s)://address or http(s)://address #Name)", null);
             }
         }
         stations = List.copyOf(found);
@@ -130,18 +131,29 @@ public final class RadioStations {
             if (station != null) {
                 into.add(station);
             } else {
-                warnOnce("line:" + file + trimmed, "Ignoring the line \"" + trimmed + "\" in " + file + " (expected Name|http(s)://address)", null);
+                warnOnce("line:" + file + trimmed, "Ignoring the line \"" + trimmed + "\" in " + file + " (expected Name | http(s)://address or http(s)://address #Name)", null);
             }
         }
     }
 
-    /** "Name|address" or a bare address (then the name is the address's host). Null if it is not usable. */
+    /**
+     * "Name | address", "address #Name" (a common way to write station lists: the name as a comment after the
+     * address) or a bare address (then the name is the address's host). Null if it is not usable.
+     */
     @Nullable
     static RadioStation parseLine(String line, @Nullable Path folderCover) {
         String trimmed = line.strip();
         int bar = trimmed.lastIndexOf('|');
         String name = bar >= 0 ? trimmed.substring(0, bar).strip() : "";
         String url = (bar >= 0 ? trimmed.substring(bar + 1) : trimmed).strip();
+        if (bar < 0) {
+            // "address #Name": a # after a space (a # right inside an address is part of it)
+            java.util.regex.Matcher comment = ADDRESS_COMMENT.matcher(url);
+            if (comment.matches()) {
+                url = comment.group(1);
+                name = comment.group(2).strip();
+            }
+        }
         if (!Playlists.isWebAddress(url)) return null;
         if (name.isEmpty()) name = hostOf(url);
         if (name.length() > 48) name = name.substring(0, 48);

@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 
 /**
  * Playlist shortcuts for an app that does not list its own playlists (B21; made for Spotify): the player writes them
- * into {@code ipod/computer/<app>.txt}, one per line as {@code Name|link}, and a click hands the link to the app
+ * into {@code ipod/computer/<app>.txt}, one per line as {@code Name | link}, and a click hands the link to the app
  * ({@link MediaRemote#openUri}). {@code <app>} is the app's short name, {@code spotify} for Spotify. Blank lines and
  * lines starting with {@code #} are skipped. No Minecraft classes, so it can be tested on its own.
  */
@@ -63,7 +63,7 @@ public final class AppShortcuts {
         return List.copyOf(list);
     }
 
-    // "Name|link" or just "link"; null for a blank line, a comment or a line without an address
+    // "Name | link" or just "link"; null for a blank line, a comment or a line without an address
     @Nullable
     static Playlist parseLine(String line, int number) {
         String trimmed = line.strip();

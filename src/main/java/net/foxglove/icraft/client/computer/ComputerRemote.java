@@ -41,7 +41,8 @@ import java.util.concurrent.TimeUnit;
  * Computer page is open ({@link #keepAwake()}), and ends 30 s after that.
  *
  * <p>Mute works like on the iPod: the app's own volume goes to 0 (and back), or, for an app that ignores its volume,
- * it is paused. Leaving the world or closing the game pauses the app as well ({@link #leave()}, a shutdown hook).
+ * it is paused. Leaving the world or closing the game pauses the app as well ({@link #leave()}, a shutdown hook),
+ * unless the setting "Pause app on leave" is off.
  */
 public final class ComputerRemote {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -54,11 +55,18 @@ public final class ComputerRemote {
 
     private record Snapshot(State state, List<MediaApp> apps) {}
 
-    // the playlists of one app (null list = it offers none), its shortcuts from ipod/computer/, and when they were read
-    private record PlaylistSnapshot(String appId, @Nullable List<Playlist> playlists, List<Playlist> shortcuts, long readAt) {}
+    // the playlists of one app (null list = it offers none), its shortcuts from ipod/computer/, when they were read,
+    // and the id of the playlist the app plays now (null = none, or it does not say)
+    private record PlaylistSnapshot(String appId, @Nullable List<Playlist> playlists, List<Playlist> shortcuts, long readAt,
+                                    @Nullable String activeId) {}
 
-    // what leaving the world or closing the game does to the app: pause it, and give back the volume a mute took
-    private record LeaveOrder(String appId, double restoreVolume) {}
+    // what ending Computer mode, leaving the world or closing the game does to the app: pause it (unless the setting
+    // "Pause app on leave" is off for leaving and closing), and give back the volume a mute took (-1 = nothing)
+    private record LeaveOrder(String appId, double restoreVolume, boolean pause) {
+        boolean doesSomething() {
+            return pause || restoreVolume >= 0;
+        }
+    }
 
     // how the controlled app is muted: not at all, by its own volume (0 now, restoreVolume later), or paused
     private enum Mute { NONE, VOLUME, PAUSE }
@@ -82,6 +90,12 @@ public final class ComputerRemote {
 
     // ---- volume: the last value asked for, applied by the worker once per round (scrolling asks many times) ----
     private static final long VOLUME_HOLD_NANOS = TimeUnit.MILLISECONDS.toNanos(1500);
+    // how long an app gets to report the new volume before it is checked, and how many looks in a row must still see
+    // the old value before it counts as ignoring us (Spotify sometimes answers late; one late answer made every mute
+    // a pause, found in C17)
+    private static final long VOLUME_CHECK_NANOS = TimeUnit.SECONDS.toNanos(3);
+    private static final int VOLUME_CHECK_LOOKS = 2;
+    private static volatile int volumeMisses;           // looks since the check began that still saw the old value
     private static volatile double wantedVolume = -1;   // -1 = nothing to send
     private static volatile double shownVolume = -1;    // what the bar shows right after a change
     private static volatile double volumeBefore = -1;   // what the app reported before the change
@@ -152,14 +166,26 @@ public final class ComputerRemote {
     }
 
     /**
-     * Computer mode off (iPod or dock music starts, the "stop" row, leaving the world): the controlled app is paused
+     * Computer mode off (iPod or dock music starts, the "stop" row; leaving is {@link #leave()}): the controlled app is paused
      * and gets back the volume a mute took. If the game closes before the worker gets to it, the shutdown hook does
      * it. Does nothing outside Computer mode, so every start of iPod music may call it.
      */
     public static void deactivate() {
+        end(true);
+    }
+
+    /**
+     * The player leaves the world (and with it, possibly, the game): Computer mode ends and the app is paused, unless
+     * the setting "Pause app on leave" is off (then only a muted volume comes back).
+     */
+    public static void leave() {
+        end(IpodSettings.pauseAppOnLeave());
+    }
+
+    private static void end(boolean pause) {
         if (!active) return;
-        LeaveOrder order = leaveOrderNow();
-        if (order != null) {
+        LeaveOrder order = leaveOrderNow(pause);
+        if (order != null && order.doesSomething()) {
             pendingLeave = order;
             COMMANDS.add(new Command(order.appId(), (remote, id) -> {
                 carryOut(remote, order);
@@ -170,11 +196,6 @@ public final class ComputerRemote {
         mute = Mute.NONE; // the order gives the volume back, so the next tick must not do it again
         muteAppId = null;
         active = false;
-    }
-
-    /** The player leaves the world (and with it, possibly, the game): Computer mode ends and the app is paused. */
-    public static void leave() {
-        deactivate();
     }
 
     /** The iPod that controls the app (null outside Computer mode or for an iPod without an id). */
@@ -214,6 +235,7 @@ public final class ComputerRemote {
     /** Every client tick (ClientEvents). */
     public static void tick() {
         if (active) keepAwake();
+        pauseOnLeave = IpodSettings.pauseAppOnLeave(); // for the shutdown hook (the config may be closed by then)
         tickMute();
         // the app starts playing: the game's music that already runs stops too (new music is held back in
         // ClientEvents.onPlaySound), the same as when the iPod starts a song
@@ -223,9 +245,11 @@ public final class ComputerRemote {
         }
         wasCounting = counting;
         tickRefocus();
+        tickShortcutMark();
     }
 
     private static boolean wasCounting; // countsForGameMusic() in the last tick (client thread only)
+    private static volatile boolean pauseOnLeave = true; // the setting, as the last tick saw it
 
     // ---- keeping the game in front: Spotify raises its window when it opens a shortcut (client thread only) ----
     private static final long REFOCUS_NANOS = TimeUnit.SECONDS.toNanos(3);
@@ -396,13 +420,13 @@ public final class ComputerRemote {
         return app != null && app.now().canSeek();
     }
 
-    /** The app plays and counts as playing (Settings): the game's own music stays off. */
+    /** The app plays in Computer mode: like the iPod's own music, the game's music stays off ("Mute game music"). */
     public static boolean countsForGameMusic() {
-        return active && isPlaying() && IpodSettings.computerCountsAsPlaying();
+        return active && isPlaying();
     }
 
     /**
-     * Like music in the ears: counts as playing and the controlling iPod is in the player's inventory (not in a dock).
+     * Like music in the ears: the app plays and the controlling iPod is in the player's inventory (not in a dock).
      * The world gets quieter and others see headphones.
      */
     public static boolean playsOnYou() {
@@ -452,6 +476,7 @@ public final class ComputerRemote {
         shownVolume = volume;
         wantedVolume = volume;
         volumeChangedAt = System.nanoTime();
+        volumeMisses = 0;
         COMMANDS.add(new Command(appId, (remote, id) -> {})); // an empty slip wakes the worker at once
         keepAwake();
     }
@@ -484,6 +509,30 @@ public final class ComputerRemote {
                 && (snap.playlists() == null || snap.playlists().isEmpty());
     }
 
+    // ---- the playlist clicked in the panel (client thread only) ----
+    // Strawberry's "active playlist" is the tab shown in its window, not the one that plays, and starting a playlist
+    // from here does not switch the tab (found in C24). So the clicked one keeps the marker until the app's answer
+    // changes from what it said at the click; then the app's answer counts again (a tab switched in the app itself).
+    @Nullable
+    private static String clickedPlaylist;
+    @Nullable
+    private static String clickedAppId;
+    @Nullable
+    private static String activeAtClick;
+
+    /** The id of the playlist the current app plays now, for the panel's marker; null when it does not say. */
+    @Nullable
+    public static String activePlaylistId() {
+        PlaylistSnapshot snap = currentPlaylists();
+        if (snap == null) return null;
+        String clicked = clickedPlaylist;
+        if (clicked != null && snap.appId().equals(clickedAppId)) {
+            if (java.util.Objects.equals(snap.activeId(), activeAtClick)) return clicked;
+            clickedPlaylist = null; // the app reports a change of its own: from now on its answer counts
+        }
+        return snap.activeId();
+    }
+
     @Nullable
     private static PlaylistSnapshot currentPlaylists() {
         MediaApp app = current();
@@ -495,6 +544,14 @@ public final class ComputerRemote {
     public static void playPlaylist(Playlist playlist) {
         if (playlist.shortcut()) {
             send((remote, id) -> remote.openUri(id, playlist.id()));
+            MediaApp app = current();
+            if (active && app != null) {
+                clickedPlaylist = null; // one marker at a time
+                clickedShortcut = playlist.id();
+                shortcutAppId = app.id();
+                shortcutClickedAt = System.nanoTime();
+                shortcutTrack = null; // the song before the click does not count
+            }
             // the app (Spotify) comes to the front when it opens the address: watch for that and take the focus back
             if (GLFW.glfwGetPlatform() != GLFW.GLFW_PLATFORM_WAYLAND) {
                 refocusUntil = System.nanoTime() + REFOCUS_NANOS;
@@ -503,7 +560,62 @@ public final class ComputerRemote {
             }
         } else {
             send((remote, id) -> remote.playPlaylist(id, playlist.id()));
+            MediaApp app = current();
+            if (active && app != null) {
+                PlaylistSnapshot snap = currentPlaylists();
+                activeAtClick = snap != null ? snap.activeId() : null; // the app's own answer, not an earlier click
+                clickedPlaylist = playlist.id();
+                clickedShortcut = null; // one marker at a time
+                clickedAppId = app.id();
+            }
         }
+    }
+
+    // ---- the shortcut clicked in the panel (client thread only) ----
+    // Spotify says nothing about playlists, so the game marks the shortcut it opened and guesses when that is over:
+    // another click, another app, the app stopped or closed, or a jump to another song that was neither near the end
+    // of the last one nor one of our buttons (then the player picked something in the app itself).
+    private static final long SHORTCUT_SETTLE_NANOS = TimeUnit.SECONDS.toNanos(3); // the playlist is starting
+    private static final long BUTTON_GRACE_NANOS = TimeUnit.SECONDS.toNanos(2);
+    private static final double NEAR_END_SECONDS = 5;
+    @Nullable
+    private static String clickedShortcut;
+    @Nullable
+    private static String shortcutAppId;
+    private static long shortcutClickedAt;
+    @Nullable
+    private static String shortcutTrack;     // the song seen last while the mark was on
+    private static double shortcutPosition;  // where it was then, and how long it is (-1 = unknown)
+    private static double shortcutLength;
+    private static long buttonAt;            // when next, previous or a jump was last sent from here
+
+    /** The address of the shortcut the current app plays, as far as the game can tell; null for none. */
+    @Nullable
+    public static String activeShortcutId() {
+        MediaApp app = current();
+        String clicked = clickedShortcut;
+        return clicked != null && app != null && app.id().equals(shortcutAppId) ? clicked : null;
+    }
+
+    private static void tickShortcutMark() {
+        if (clickedShortcut == null) return;
+        MediaApp app = current();
+        if (!active || app == null || !app.id().equals(shortcutAppId) || app.now().status() == NowPlaying.Status.STOPPED) {
+            clickedShortcut = null;
+            return;
+        }
+        NowPlaying now = app.now();
+        String track = now.trackId() != null ? now.trackId() : now.title() + "\n" + now.artist();
+        long time = System.nanoTime();
+        boolean changed = shortcutTrack != null && !track.equals(shortcutTrack);
+        if (changed && time - shortcutClickedAt >= SHORTCUT_SETTLE_NANOS && time - buttonAt >= BUTTON_GRACE_NANOS
+                && shortcutLength > 0 && shortcutPosition < shortcutLength - NEAR_END_SECONDS) {
+            clickedShortcut = null; // a jump the game did not cause: something else was picked in the app
+            return;
+        }
+        shortcutTrack = track;
+        shortcutPosition = now.positionNow();
+        shortcutLength = now.lengthSeconds();
     }
 
     /** The folder of the shortcut files, {@code ipod/computer/} (created with the library). */
@@ -518,15 +630,18 @@ public final class ComputerRemote {
     }
 
     public static void next() {
+        buttonAt = System.nanoTime();
         send(MediaRemote::next);
     }
 
     public static void previous() {
+        buttonAt = System.nanoTime();
         send(MediaRemote::previous);
     }
 
     /** Hold to skip: forwards or backwards by this many seconds. */
     public static void skipSeconds(double delta) {
+        buttonAt = System.nanoTime(); // past the end it goes on to the next track
         send((remote, id) -> remote.seek(id, delta));
     }
 
@@ -536,6 +651,7 @@ public final class ComputerRemote {
         if (app == null || !app.now().canSeek()) return;
         String track = app.now().trackId();
         double from = app.now().positionNow();
+        buttonAt = System.nanoTime();
         if (track != null) send((remote, id) -> remote.setPosition(id, track, seconds));
         else if (from >= 0) send((remote, id) -> remote.seek(id, seconds - from));
     }
@@ -556,18 +672,18 @@ public final class ComputerRemote {
 
     // ---- leaving ----
 
-    // what leaving does now: pause the app the iPod controls (or the muted one) and give back a mute's volume
+    // what leaving does now: pause the app the iPod controls (or the muted one) if asked, and give back a mute's volume
     @Nullable
-    private static LeaveOrder leaveOrderNow() {
+    private static LeaveOrder leaveOrderNow(boolean pause) {
         String muted = muteAppId;
         MediaApp app = current();
         String id = mute != Mute.NONE && muted != null ? muted : app != null ? app.id() : null;
-        return id == null ? null : new LeaveOrder(id, mute == Mute.VOLUME ? restoreVolume : -1);
+        return id == null ? null : new LeaveOrder(id, mute == Mute.VOLUME ? restoreVolume : -1, pause);
     }
 
     // Pause first, then the volume, so a muted app does not get loud for a moment. Both can be done twice.
     private static void carryOut(MediaRemote remote, LeaveOrder order) throws Exception {
-        remote.pause(order.appId());
+        if (order.pause()) remote.pause(order.appId());
         if (order.restoreVolume() >= 0) remote.setVolume(order.appId(), order.restoreVolume());
     }
 
@@ -575,8 +691,8 @@ public final class ComputerRemote {
     // over a connection of its own, waiting 1.5 s at most. A crash that kills the process is not covered.
     private static void onShutdown() {
         LeaveOrder order = pendingLeave;
-        if (order == null && active) order = leaveOrderNow();
-        if (order == null) return;
+        if (order == null && active) order = leaveOrderNow(pauseOnLeave);
+        if (order == null || !order.doesSomething()) return;
         LeaveOrder last = order;
         Thread sender = new Thread(() -> {
             try (MediaRemote remote = openBackend()) {
@@ -706,13 +822,22 @@ public final class ComputerRemote {
         return now;
     }
 
-    // reads the current app's playlists when the fullscreen view wants them: at once for a new app, then every 5 s
+    // reads the current app's playlists when the fullscreen view wants them: at once for a new app, then every 5 s;
+    // which one plays is asked every round, so the marker moves within a second after a click
     private static void readPlaylists(MediaRemote remote) {
         if (System.nanoTime() - playlistsWantedAt > TimeUnit.SECONDS.toNanos(2)) return; // nobody looks
         MediaApp app = current();
         if (app == null) return;
         PlaylistSnapshot snap = playlistSnapshot;
-        if (snap != null && snap.appId().equals(app.id()) && System.nanoTime() - snap.readAt() < PLAYLIST_REFRESH_NANOS) return;
+        boolean sameApp = snap != null && snap.appId().equals(app.id());
+        // an app without playlists (Spotify, a browser) is not asked every round, only with the 5 s refresh
+        String active = sameApp && snap.playlists() == null ? null : activeOf(remote, app.id());
+        if (sameApp && System.nanoTime() - snap.readAt() < PLAYLIST_REFRESH_NANOS) {
+            if (!java.util.Objects.equals(active, snap.activeId())) {
+                playlistSnapshot = new PlaylistSnapshot(snap.appId(), snap.playlists(), snap.shortcuts(), snap.readAt(), active);
+            }
+            return;
+        }
         List<Playlist> list;
         try {
             list = remote.playlists(app.id());
@@ -721,7 +846,18 @@ public final class ComputerRemote {
         }
         // the shortcut file is read again every 5 s too, so an edit shows up without a restart
         List<Playlist> shortcuts = AppShortcuts.read(AppShortcuts.fileFor(shortcutFolder(), app.id()));
-        playlistSnapshot = new PlaylistSnapshot(app.id(), list == null ? null : List.copyOf(list), shortcuts, System.nanoTime());
+        playlistSnapshot = new PlaylistSnapshot(app.id(), list == null ? null : List.copyOf(list), shortcuts, System.nanoTime(),
+                list == null ? null : active);
+    }
+
+    // the playlist the app plays now, or null (also when it offers no playlists or the question fails)
+    @Nullable
+    private static String activeOf(MediaRemote remote, String appId) {
+        try {
+            return remote.activePlaylist(appId);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static void update(List<MediaApp> apps) {
@@ -736,16 +872,21 @@ public final class ComputerRemote {
                 break;
             }
         }
-        // a volume change that had time to arrive but the app still reports the old value: it ignores us
+        // a volume change that had time to arrive but the app still reports the old value, at two looks in a row
+        // (half a second apart): it ignores us
         String volumeId = volumeAppId;
-        if (volumeId != null && wantedVolume < 0 && System.nanoTime() - volumeChangedAt >= VOLUME_HOLD_NANOS
+        if (volumeId != null && wantedVolume < 0 && System.nanoTime() - volumeChangedAt >= VOLUME_CHECK_NANOS
                 && Math.abs(shownVolume - volumeBefore) > 0.02) {
+            boolean stillOld = false;
             for (MediaApp app : apps) {
-                if (app.id().equals(volumeId) && Math.abs(app.now().volume() - volumeBefore) <= 0.001) {
-                    IGNORES_VOLUME.add(volumeId);
-                }
+                if (app.id().equals(volumeId) && Math.abs(app.now().volume() - volumeBefore) <= 0.001) stillOld = true;
             }
-            volumeAppId = null; // checked once
+            if (!stillOld) {
+                volumeAppId = null; // it followed (or has closed): checked
+            } else if (++volumeMisses >= VOLUME_CHECK_LOOKS) {
+                IGNORES_VOLUME.add(volumeId);
+                volumeAppId = null; // checked
+            }
         }
     }
 

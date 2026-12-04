@@ -74,8 +74,8 @@ public class ClientConfig {
             .defineListAllowEmpty("extraPodcastFolders", java.util.List.of(), () -> "", o -> o instanceof String);
 
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> RADIO_STATIONS = BUILDER
-            .comment("Internet radio stations for the iPod's Radio menu, as \"Name|address\" (http or https), for example",
-                    "\"Cool FM|https://stream.example.com/cool.mp3\". Shown after the stations in <game folder>/ipod/radio/.",
+            .comment("Internet radio stations for the iPod's Radio menu, as \"Name | address\" or \"address #Name\" (http or https), for example",
+                    "\"Cool FM | https://stream.example.com/cool.mp3\". Shown after the stations in <game folder>/ipod/radio/.",
                     "MP3, AAC and Ogg Vorbis streams work; .pls and .m3u addresses are opened and their first stream used.")
             .defineListAllowEmpty("radioStations", java.util.List.of(), () -> "", o -> o instanceof String);
 
@@ -88,11 +88,10 @@ public class ClientConfig {
                     "right channel. Off: every speaker plays both channels mixed together.")
             .define("stereoSpeakers", true);
 
-    public static final ModConfigSpec.BooleanValue COMPUTER_COUNTS_AS_PLAYING = BUILDER
-            .comment("While the iPod controls a music app on your computer (the Computer row) and that app plays, treat it",
-                    "like the iPod's own music: the game's music stops and the world gets quieter (world sounds). Switch",
-                    "off if you listen to the app somewhere else (also in the iPod's Settings)")
-            .define("computerCountsAsPlaying", true);
+    public static final ModConfigSpec.BooleanValue PAUSE_APP_ON_LEAVE = BUILDER
+            .comment("While the iPod controls a music app on your computer (Computer in the fullscreen view), leaving the",
+                    "world or closing the game pauses that app. Switch off to let it play on (also in the iPod's Settings)")
+            .define("pauseAppOnLeave", true);
 
     // The full spec, handed to {@code ModContainer.registerConfig(...)} in the mod constructor.
     public static final ModConfigSpec SPEC = BUILDER.build();

@@ -8,20 +8,22 @@
   skip and jump within the song; the screen and the now-playing panel show its title, artist, album and cover. The
   sound comes from the app itself, so only you hear it. Linux only for now; macOS and Windows follow.
 - While the computer's app plays, the game's music stops and, with the iPod in your inventory, the world gets quieter
-  and others see headphones on you. A new setting, **Computer counts**, switches that off.
+  and others see headphones on you (following the Mute game music, World sounds and Headphones settings).
 - Scrolling and the volume bar set the computer app's own volume; apps that ignore it are marked "set it in the app".
-- Apps that offer playlists (Rhythmbox, Strawberry, ...) show them at the bottom left of the fullscreen view; a click plays one.
+- Apps that offer playlists (Rhythmbox, Strawberry, ...) show them at the bottom left of the fullscreen view; a click plays one, and the one that plays is marked with `»`.
 - In a Flatpak launcher (such as Prism from Flathub) the Computer list explains why it finds no apps and puts the
   command that fixes it into the chat.
 - Mute mutes the computer's app: its own volume goes to 0 and back (apps that ignore their volume are paused).
-  Leaving the world or closing the game pauses the app.
+  Leaving the world or closing the game pauses the app; a new setting, **Pause app on leave**, switches that off.
 - Only one computer app plays at a time: when another one starts, the others pause and the iPod follows it.
   Starting music on the iPod or at your dock, or Stop remote, pauses the app.
-- Spotify playlist shortcuts: links in `ipod/computer/spotify.txt` (`Name|link`) appear in the fullscreen view's
-  playlist panel and start in Spotify with a click.
+- Spotify playlist shortcuts: links in `ipod/computer/spotify.txt` (`Name | link`) appear in the fullscreen view's
+  playlist panel and start in Spotify with a click; the one you started is marked with `»` until you pick something
+  else in Spotify.
 
 ### Changed
 - Radio moved from the iPod's menu to the fullscreen view: the Radio button at the bottom right opens the stations.
+- Radio station lists also take lines written as `address #Name`, next to `Name | address`.
 
 ## [0.8.0]
 
