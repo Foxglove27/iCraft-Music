@@ -127,6 +127,8 @@ public final class ComputerRemote {
     private static final LinkedBlockingQueue<Command> COMMANDS = new LinkedBlockingQueue<>();
     private static final Object LOCK = new Object();
     private static Thread worker; // guarded by LOCK
+    @Nullable
+    private static volatile MediaRemote liveRemote; // the worker's open connection (for the shutdown hook on Windows)
     private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 
     private ComputerRemote() {}
@@ -138,14 +140,19 @@ public final class ComputerRemote {
         return id == null || id.isBlank() ? null : id;
     }
 
-    /** True on the systems this version supports (Linux for now; Windows and macOS come later). */
+    /** True on the systems this version supports (Linux and Windows; macOS maybe later). */
     public static boolean supported() {
-        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
+        return isWindows() || System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
     }
 
-    // The backend of this system. Only called on the worker thread; MprisRemote (and with it dbus-java) is only
-    // loaded here, so a system without it never touches those classes.
+    private static boolean isWindows() {
+        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
+    }
+
+    // The backend of this system. Only called on the worker thread and the shutdown hook; MprisRemote (and with it
+    // dbus-java) is only loaded here, so Windows never touches those classes.
     private static MediaRemote openBackend() throws Exception {
+        if (isWindows()) return new WindowsRemote(net.minecraft.client.Minecraft.getInstance().gameDirectory.toPath());
         return new MprisRemote();
     }
 
@@ -688,13 +695,23 @@ public final class ComputerRemote {
     }
 
     // The game closes (the JVM shuts down): the worker is a daemon and dies with it, so the pause is sent from here,
-    // over a connection of its own, waiting 1.5 s at most. A crash that kills the process is not covered.
+    // over a connection of its own, waiting 1.5 s at most. A crash that kills the process is not covered. Windows
+    // needs longer than that to start PowerShell, so there the worker's open connection is used.
     private static void onShutdown() {
         LeaveOrder order = pendingLeave;
         if (order == null && active) order = leaveOrderNow(pauseOnLeave);
         if (order == null || !order.doesSomething()) return;
         LeaveOrder last = order;
+        MediaRemote live = liveRemote;
         Thread sender = new Thread(() -> {
+            if (live != null && live.slowToOpen()) {
+                try {
+                    carryOut(live, last);
+                    return;
+                } catch (Throwable e) {
+                    // that connection is gone: try a new one below
+                }
+            }
             try (MediaRemote remote = openBackend()) {
                 carryOut(remote, last);
             } catch (Throwable e) {
@@ -732,8 +749,10 @@ public final class ComputerRemote {
                     }
                     try {
                         remote = openBackend();
+                        liveRemote = remote;
                     } catch (Throwable e) { // includes a missing library (NoClassDefFoundError)
-                        report("open", "The computer's media controls cannot be reached (no D-Bus session bus?): " + e);
+                        report("open", "The computer's media controls cannot be reached ("
+                                + (isWindows() ? "is PowerShell blocked?" : "no D-Bus session bus?") + "): " + e);
                         snapshot = new Snapshot(State.UNAVAILABLE, List.of());
                         retryAt = System.nanoTime() + RETRY_NANOS;
                         continue;
@@ -758,6 +777,7 @@ public final class ComputerRemote {
                     readPlaylists(remote);
                 } catch (Throwable e) {
                     report("poll", "Lost the connection to the computer's media controls: " + e);
+                    liveRemote = null;
                     remote.close();
                     remote = null;
                     seen = null;
@@ -768,6 +788,7 @@ public final class ComputerRemote {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } finally {
+            liveRemote = null;
             if (remote != null) remote.close();
             synchronized (LOCK) {
                 if (worker == Thread.currentThread()) worker = null;

@@ -30,11 +30,19 @@ public final class AppShortcuts {
 
     private AppShortcuts() {}
 
-    /** The short name of an app, used as the file name: {@code org.mpris.MediaPlayer2.spotify} -> {@code spotify}. */
+    /**
+     * The short name of an app, used as the file name: {@code org.mpris.MediaPlayer2.spotify} (Linux), {@code Spotify.exe}
+     * and {@code SpotifyAB.SpotifyMusic_...!Spotify} (Windows) all become {@code spotify}. Only letters, digits, - and _
+     * stay, so the name can never leave the folder.
+     */
     public static String appKey(String appId) {
         String rest = appId.startsWith(MPRIS_PREFIX) ? appId.substring(MPRIS_PREFIX.length()) : appId;
-        int dot = rest.indexOf('.'); // "firefox.instance_1_42" -> "firefox"
-        return (dot > 0 ? rest.substring(0, dot) : rest).toLowerCase(Locale.ROOT);
+        rest = rest.replaceFirst("#\\d+$", ""); // Windows: a second session of the same app ("Chrome#2")
+        int cut = Math.max(rest.lastIndexOf('!'), Math.max(rest.lastIndexOf('\\'), rest.lastIndexOf('/')));
+        if (cut >= 0 && cut + 1 < rest.length()) rest = rest.substring(cut + 1); // a Store app's part after '!', or a file name
+        int dot = rest.indexOf('.'); // "firefox.instance_1_42" -> "firefox", "Spotify.exe" -> "spotify"
+        String key = (dot > 0 ? rest.substring(0, dot) : rest).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "");
+        return key.isEmpty() ? "app" : key;
     }
 
     /** The shortcuts file of an app in this folder ({@code ipod/computer/}). */

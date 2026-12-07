@@ -6,7 +6,8 @@ import java.util.List;
 
 /**
  * The media controls of one operating system (B21): which music apps run, what they play, and the buttons. One
- * implementation per system (Linux: {@link MprisRemote}); Windows and macOS come later. No Minecraft classes.
+ * implementation per system (Linux: {@link MprisRemote}, Windows: {@link WindowsRemote}); macOS maybe later. No
+ * Minecraft classes.
  *
  * <p>Every method may block for a moment (it asks other programs), so only the "iCraft computer" thread of
  * {@link ComputerRemote} calls them, never the game's render or tick thread. Any of them may throw: the caller
@@ -51,6 +52,14 @@ public interface MediaRemote extends AutoCloseable {
 
     /** Hands the app an address to open and play (a playlist shortcut, e.g. {@code spotify:playlist:...}). */
     void openUri(String appId, String uri) throws Exception;
+
+    /**
+     * True when opening a new connection takes too long for the shutdown hook (Windows starts PowerShell, a second or
+     * two): the hook then uses the worker's open one. False on Linux, where the hook opens its own (as tested in 0.9.0).
+     */
+    default boolean slowToOpen() {
+        return false;
+    }
 
     /** Lets go of the connection. Never throws. */
     @Override

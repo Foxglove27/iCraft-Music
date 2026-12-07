@@ -221,8 +221,8 @@
   "screen.icraft_music.computer.stopped": "Gestoppt",
   "screen.icraft_music.computer.looking": "Suche Musik-Apps...",
   "screen.icraft_music.computer.none": "Auf diesem Computer läuft keine Musik. Starte Musik in Spotify, einem Browser oder einem anderen Player.",
-  "screen.icraft_music.computer.unsupported": "Computer geht vorerst nur unter Linux. macOS und Windows folgen später.",
-  "screen.icraft_music.computer.unavailable": "Die Mediensteuerung des Computers ist nicht erreichbar (keine D-Bus-Sitzung).",
+  "screen.icraft_music.computer.unsupported": "Computer geht unter Linux und Windows. macOS folgt vielleicht später.",
+  "screen.icraft_music.computer.unavailable": "Die Mediensteuerung des Computers ist nicht erreichbar (Linux: keine D-Bus-Sitzung; Windows: PowerShell ist vielleicht gesperrt).",
   "screen.icraft_music.computer.flatpak": "Dein Launcher läuft in einer Flatpak-Sandbox, die deine Musik-Apps verbirgt. Die Lösung steht im Chat.",
   "chat.icraft_music.flatpak.intro": "[iCraft] Die Flatpak-Sandbox deines Launchers verbirgt deine Musik-Apps vor dem iPod. Führe das einmal im Terminal aus (Klick kopiert es):",
   "chat.icraft_music.flatpak.copy": "Klicken zum Kopieren",
@@ -233,5 +233,5 @@
   "manual.icraft_music.music.computer.title": "Computer",
   "manual.icraft_music.music.computer.1": "Computer, unten rechts in der Vollbildansicht (Doppelklick oben auf den iPod), macht den iPod zur Fernbedienung für die Musik-App auf deinem Computer: Spotify, ein Browser-Tab, VLC und andere. Wähle die App; dann steuern das Rad, die Tasten und die Vollbildansicht sie, und der Bildschirm zeigt ihr Lied und Cover. Scrollen stellt die Lautstärke der App ein (manche Apps ignorieren das; dann steht es am Balken), und eine App mit Playlists zeigt sie unten links in der Vollbildansicht. Für Spotify schreibst du Playlist-Links in ipod/computer/spotify.txt, einen pro Zeile als Name | Link.",
   "manual.icraft_music.music.computer.2": "Der Ton kommt aus der App selbst, also hörst nur du ihn: nicht über ein Dock, nicht über Lautsprecher. Stumm dreht die Lautstärke der App auf 0 (eine App, die ihre Lautstärke ignoriert, wird stattdessen pausiert). Es spielt immer nur eine App: Startet eine andere, pausieren die übrigen und der iPod folgt ihr. Musik auf dem iPod oder an deinem Dock starten oder die letzte Zeile Fernbedienung aus beendet es und pausiert die App, ebenso das Verlassen der Welt (außer App beim Verlassen pausieren ist in den Einstellungen aus).",
-  "manual.icraft_music.music.computer.3": "Während die App spielt, stoppt die Spielmusik und die Welt wird leiser (wenn der iPod bei dir ist, nicht im Dock), so wie Spielmusik stumm und Weltgeräusche es einstellen. Vorerst nur unter Linux. Läuft der Launcher als Flatpak (zum Beispiel Prism von Flathub), sieht er deine Apps zuerst nicht: Der Chat zeigt dann den Befehl, der es erlaubt."
+  "manual.icraft_music.music.computer.3": "Während die App spielt, stoppt die Spielmusik und die Welt wird leiser (wenn der iPod bei dir ist, nicht im Dock), so wie Spielmusik stumm und Weltgeräusche es einstellen. Geht unter Linux und Windows; Windows verrät keine Lautstärke der App, dort pausiert Stumm die App und die Lautstärke stellst du in der App ein. Läuft der Launcher als Flatpak (zum Beispiel Prism von Flathub), sieht er deine Apps zuerst nicht: Der Chat zeigt dann den Befehl, der es erlaubt."
 }

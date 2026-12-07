@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.9.1]
+
+### Added
+- **Computer on Windows**: the iPod controls the music apps that report to Windows' media controls (Spotify, Edge,
+  Chrome, Firefox, the Media Player and others), with title, artist, album, cover, play, pause, skip and jumps within
+  the song. It runs through a small PowerShell script the mod copies into the game folder. Windows tells no app
+  volume and no playlists, so the volume is set in the app and Mute pauses it.
+- Spotify playlist shortcuts work on Windows too, also with Spotify from the Microsoft Store; a click starts the
+  playlist.
+
 ## [0.9.0]
 
 ### Added
