@@ -9,6 +9,8 @@
   volume and no playlists, so the volume is set in the app and Mute pauses it.
 - Spotify playlist shortcuts work on Windows too, also with Spotify from the Microsoft Store; a click starts the
   playlist.
+- The manual's Computer page explains the PowerShell script that Windows needs: what it is, when it runs and
+  what it does.
 
 ## [0.9.0]
 
