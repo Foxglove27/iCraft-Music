@@ -234,14 +234,15 @@ public class DockBlockEntity extends BlockEntity {
      */
     public void control(Player player, DockControlPayload message) {
         if (level == null || level.isClientSide() || !hasIpod()) return;
+        // the distance first, so a player far away can neither claim the dock nor fill the log
+        if (player.level() != level || player.distanceToSqr(Vec3.atCenterOf(worldPosition)) > CONTROL_DISTANCE * CONTROL_DISTANCE) return;
         claimIfUnowned(player);
-        LOGGER.info("Dock at {}: {} sent action {} (arg {}); owner is {}", worldPosition.toShortString(),
-                player.getGameProfile().getName(), message.action(), message.arg(), ownerName);
         if (!isOwner(player)) {
             player.displayClientMessage(Component.translatable("message.icraft_music.dock.not_yours", ownerName), true);
             return;
         }
-        if (player.level() != level || player.distanceToSqr(Vec3.atCenterOf(worldPosition)) > CONTROL_DISTANCE * CONTROL_DISTANCE) return;
+        LOGGER.info("Dock at {}: {} sent action {} (arg {})", worldPosition.toShortString(),
+                player.getGameProfile().getName(), message.action(), message.arg());
 
         long now = level.getGameTime();
         int discs = discCount();
@@ -287,12 +288,12 @@ public class DockBlockEntity extends BlockEntity {
      */
     public void queue(Player player, DockQueuePayload message) {
         if (level == null || level.isClientSide() || !hasIpod() || !(player instanceof ServerPlayer serverPlayer)) return;
+        if (player.level() != level || player.distanceToSqr(Vec3.atCenterOf(worldPosition)) > CONTROL_DISTANCE * CONTROL_DISTANCE) return;
         claimIfUnowned(player);
         if (!isOwner(player)) {
             player.displayClientMessage(Component.translatable("message.icraft_music.dock.not_yours", ownerName), true);
             return;
         }
-        if (player.level() != level || player.distanceToSqr(Vec3.atCenterOf(worldPosition)) > CONTROL_DISTANCE * CONTROL_DISTANCE) return;
         String why = ShareServer.refusal(serverPlayer);
         if (why != null) {
             player.displayClientMessage(Component.translatable("message.icraft_music.share.refused." + why), true);
@@ -346,12 +347,12 @@ public class DockBlockEntity extends BlockEntity {
      */
     public void radio(Player player, DockRadioPayload message) {
         if (level == null || level.isClientSide() || !hasIpod()) return;
+        if (player.level() != level || player.distanceToSqr(Vec3.atCenterOf(worldPosition)) > CONTROL_DISTANCE * CONTROL_DISTANCE) return;
         claimIfUnowned(player);
         if (!isOwner(player)) {
             player.displayClientMessage(Component.translatable("message.icraft_music.dock.not_yours", ownerName), true);
             return;
         }
-        if (player.level() != level || player.distanceToSqr(Vec3.atCenterOf(worldPosition)) > CONTROL_DISTANCE * CONTROL_DISTANCE) return;
         if (!ServerConfig.dockRadioEnabled()) {
             player.displayClientMessage(Component.translatable("message.icraft_music.radio.dock_off"), true);
             return;

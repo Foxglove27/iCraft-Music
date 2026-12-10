@@ -137,6 +137,7 @@ public final class SharedFiles {
             return;
         }
         for (QueueEntry e : allWanted()) {
+            if (!QueueEntry.isSafe(e.hash(), e.ext())) continue; // its hash becomes a file name below; checked once more
             if (pathFor(e) != null) continue;
             if (RETRY_AT.getOrDefault(e.hash(), 0L) > now || REFUSED_UNTIL.getOrDefault(e.hash(), 0L) > now) continue;
             start(e);

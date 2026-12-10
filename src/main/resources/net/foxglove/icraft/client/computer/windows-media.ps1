@@ -294,9 +294,10 @@ function Read-CoverWithReader($thumbnail, [string]$part) {
     return [int]$loaded
 }
 
-# Opens an address the way a double-click would (spotify:playlist:..., https://...)
+# Opens an address the way a double-click would (spotify:playlist:..., https://...). Only spotify:, http: and https:,
+# because a double-click on file: or another program's address can start a program.
 function Open-Address([string]$uri) {
-    if ($uri -notmatch '^[a-zA-Z][a-zA-Z0-9+.-]*:') { throw 'not an address' }
+    if ($uri -notmatch '^(spotify|https?):\S+$') { throw 'only spotify:, http: and https: addresses are opened' }
     Start-Process -FilePath $uri
     return 'ok'
 }

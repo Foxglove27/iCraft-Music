@@ -53,6 +53,9 @@ public final class WindowsRemote implements MediaRemote {
     private static final String EOF = "\u0000eof"; // put into the queue when the helper's output ends
     // a Spotify address, e.g. spotify:playlist:37i9dQZF1DX...
     private static final Pattern SPOTIFY_URI = Pattern.compile("spotify:(playlist|album|artist|track|show|episode):([A-Za-z0-9]+)");
+    // Windows opens an address like a double-click, which for file: or a program's own scheme can start a program,
+    // so only these get through (the script checks the same)
+    private static final Pattern OPENABLE = Pattern.compile("(?i)(spotify|https?):\\S+");
 
     // what is known about one track's cover: the file address ("" = none yet), how often the app had none, when to ask again
     private record Cover(String url, int misses, long retryAt) {}
@@ -374,7 +377,11 @@ public final class WindowsRemote implements MediaRemote {
 
     @Override
     public void openUri(String appId, String uri) throws IOException, InterruptedException {
-        request("open", windowsAddress(uri));
+        String address = windowsAddress(uri);
+        if (!OPENABLE.matcher(address).matches()) {
+            throw new IOException("Windows only opens spotify:, http: and https: addresses, not " + address);
+        }
+        request("open", address);
     }
 
     /**

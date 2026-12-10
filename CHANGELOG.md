@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.0]
+
+### Fixed
+- Ogg Vorbis radio stations show the song title (it is read from the stream itself, as these stations send no
+  separate title).
+- A computer app whose volume could not be set ("set it in the app") is tried again after it is closed and started
+  again, instead of for the rest of the game.
+- A dock that still has no owner (from an old version) can only be claimed by a player near it.
+
+### Changed
+- On Windows, playlist shortcuts only open `spotify:`, `http:` and `https:` addresses; other kinds of address could
+  start a program there.
+
 ## [0.9.1]
 
 ### Added
