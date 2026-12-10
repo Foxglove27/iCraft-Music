@@ -100,9 +100,14 @@ final class IcyMetadataStream extends FilterInputStream {
         int end = metadata.indexOf("';", start);
         if (end < 0) end = metadata.lastIndexOf('\'');
         if (end < start) end = metadata.length();
+        return cleanTitle(metadata.substring(start, end));
+    }
+
+    /** A title as the station sent it, cleaned up: no control characters, at most 120 characters. */
+    static String cleanTitle(String raw) {
         StringBuilder clean = new StringBuilder();
-        for (int i = start; i < end && clean.length() < MAX_TITLE; i++) {
-            char c = metadata.charAt(i);
+        for (int i = 0; i < raw.length() && clean.length() < MAX_TITLE; i++) {
+            char c = raw.charAt(i);
             clean.append(Character.isISOControl(c) ? ' ' : c);
         }
         return clean.toString().strip();

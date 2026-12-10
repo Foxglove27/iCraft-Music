@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * One radio station playing: one connection, one decoding thread, and a ring buffer of about 20 seconds of sound
@@ -173,7 +174,7 @@ public final class LiveRadio {
                         break;
                     }
                     InputStream audio = c.metaInt() > 0 ? new IcyMetadataStream(c.body(), c.metaInt(), t -> title = t) : c.body();
-                    source = openDecoder(c.contentType(), audio);
+                    source = openDecoder(c.contentType(), audio, t -> title = IcyMetadataStream.cleanTitle(t));
                     synchronized (lock) {
                         if (ring == null) {
                             sampleRate = source.sampleRate();
@@ -263,8 +264,9 @@ public final class LiveRadio {
         throw best != null ? best : new RadioException(RadioException.Reason.NOT_A_STREAM, "The station has no address");
     }
 
-    // Picks the decoder from the type the station names, or else from the first bytes of the stream
-    static PcmSource openDecoder(String contentType, InputStream raw) throws IOException {
+    // Picks the decoder from the type the station names, or else from the first bytes of the stream. Ogg streams carry
+    // their titles inside (Vorbis comments): those go to onTitle.
+    static PcmSource openDecoder(String contentType, InputStream raw, Consumer<String> onTitle) throws IOException {
         BufferedInputStream in = new BufferedInputStream(raw, 64 * 1024);
         in.mark(256);
         byte[] head = in.readNBytes(128);
@@ -281,7 +283,7 @@ public final class LiveRadio {
                 && b0 == 0xFF && (b1 & 0xF6) == 0xF0;
         boolean mp3 = MP3.contains(contentType) || (contentType.isEmpty() || contentType.equals("application/octet-stream"))
                 && (ascii.startsWith("ID3") || (b0 == 0xFF && (b1 & 0xE0) == 0xE0));
-        if (ogg) return new OggStreamSource(in);
+        if (ogg) return new OggStreamSource(in, onTitle);
         if (aac) return new AdtsSource(in);
         if (mp3) return new Mp3Source(in);
         throw new RadioException(RadioException.Reason.UNSUPPORTED,

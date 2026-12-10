@@ -181,8 +181,12 @@ public final class DockClientPlayer {
         if (now >= s.checkAt && s.isPlaying()) { // two seconds later: did the sound engine really start them?
             s.checkAt = Long.MAX_VALUE;
             StringBuilder active = new StringBuilder();
-            for (SoundInstance sound : s.sounds) active.append(mc.getSoundManager().isActive(sound) ? "active " : "NOT ACTIVE ");
-            LOGGER.info("Dock at {}: two seconds after the start the sounds are: {}", pos.toShortString(), active.toString().trim());
+            for (SoundInstance sound : s.sounds) {
+                if (!active.isEmpty()) active.append(", ");
+                active.append(mc.getSoundManager().isActive(sound) ? "active" : "NOT ACTIVE (" + stageOf(sound) + ")");
+            }
+            LOGGER.info("Dock at {}: two seconds after the start the sounds are: {}; engine {}", pos.toShortString(), active,
+                    mc.getSoundManager().getDebugString());
         }
     }
 
@@ -197,6 +201,7 @@ public final class DockClientPlayer {
         SoundManager sounds = Minecraft.getInstance().getSoundManager();
         boolean dead = false;
         boolean live = false;
+        String stage = "";
         for (SoundInstance sound : s.sounds) {
             if (sounds.isActive(sound)) continue;
             if (sound instanceof IpodSoundInstance ipod && ipod.isLive()) {
@@ -205,6 +210,7 @@ public final class DockClientPlayer {
                 continue; // really over
             }
             dead = true;
+            if (stage.isEmpty()) stage = stageOf(sound);
         }
         if (!dead) {
             s.revives = 0;
@@ -214,12 +220,22 @@ public final class DockClientPlayer {
         // a station that does not come back is tried again only every 30 s (each try may wait for a timeout)
         s.nextRevive = now + (live && s.revives >= 2 ? 600L : 20L * (1 + Math.min(s.revives, 4)));
         s.revives++;
-        LOGGER.info("Dock at {}: a sound stopped before the disc ended, restarting at {} s (try {})",
-                pos.toShortString(), pb.positionTicks(now) / 20, s.revives);
+        if (live) {
+            LOGGER.info("Dock at {}: the station's sound stopped, starting it again (try {}; the sound was {}; engine {})",
+                    pos.toShortString(), s.revives, stage, sounds.getDebugString());
+        } else {
+            LOGGER.info("Dock at {}: a sound stopped before its track ended, restarting at {} s (try {}; the sound was {}; engine {})",
+                    pos.toShortString(), pb.positionTicks(now) / 20, s.revives, stage, sounds.getDebugString());
+        }
         int tries = s.revives;
         startSounds(level, dock, s, pb);
         s.revives = tries; // startSounds does not reset it; it is reset when everything is alive again
         s.startedAt = now;
+    }
+
+    // For the log: how far a sound got (see IpodSoundInstance.stage)
+    private static String stageOf(SoundInstance sound) {
+        return sound instanceof IpodSoundInstance ipod ? ipod.stage() : "a game sound";
     }
 
     // One line in the log whenever the reason why this dock is silent (or not) changes

@@ -54,6 +54,7 @@ public class IpodSoundInstance extends AbstractTickableSoundInstance {
     @Nullable
     private volatile java.util.UUID ipod;   // the iPod this sound belongs to (for the player's own mute)
     private volatile boolean enginePlayed;  // the sound engine has started this sound's OpenAL source
+    private volatile boolean streamAsked;   // the sound engine has asked for our audio (getStream)
     private boolean live;                   // a radio station (B20): no position, no length, never skipped within
 
     /** Waits until a number of sounds have all arrived (at most a second, so a stuck one cannot hold up the rest). */
@@ -305,6 +306,19 @@ public class IpodSoundInstance extends AbstractTickableSoundInstance {
         return s != null && s.hasFailed();
     }
 
+    /**
+     * For the log: how far this sound got. "never asked for" means the engine did not take it at all (for example
+     * all its streaming channels were busy, which the game reports only inside an IDE).
+     */
+    public String stage() {
+        if (!streamAsked) return "never asked for by the sound engine";
+        PcmAudioStream s = stream;
+        if (s == null) return "not opened (still opening, or it failed: see a warning above)";
+        if (s.hasFailed()) return "failed while playing";
+        if (s.hasReachedEnd()) return "ended";
+        return enginePlayed ? "started by the sound engine" : "opened, not started by the sound engine";
+    }
+
     // The game calls this every tick while the sound exists.
     // We use it so the sound checks for itself whether the iPod is still with the player.
     @Override
@@ -343,6 +357,7 @@ public class IpodSoundInstance extends AbstractTickableSoundInstance {
 
     @Override
     public CompletableFuture<AudioStream> getStream(SoundBufferLibrary soundBuffers, Sound sound, boolean looping) {
+        streamAsked = true;
         CompletableFuture<AudioStream> future;
         StartGroup together = group;
         if (opener == null) {

@@ -3,6 +3,7 @@ package net.foxglove.icraft.client.audio.decode;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.stb.STBVorbis;
+import org.lwjgl.stb.STBVorbisComment;
 import org.lwjgl.stb.STBVorbisInfo;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
@@ -15,6 +16,8 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
  * A live Ogg Vorbis stream (internet radio) through stb_vorbis's "pushdata" mode: we hand it the stream page by page
@@ -22,6 +25,9 @@ import java.nio.charset.StandardCharsets;
  * <p>
  * Icecast starts a new Ogg stream (with new headers) at every song change. stb_vorbis cannot follow that, so we read
  * the Ogg pages ourselves and open a fresh decoder when a page says "a new stream begins here".
+ * <p>
+ * Such stations send no ICY title blocks: the song title is in each new stream's Vorbis comments (ARTIST, TITLE),
+ * which we hand to {@code onTitle}.
  */
 public final class OggStreamSource extends BlockSource {
     private static final int MAX_PAGE = 27 + 255 + 255 * 255;  // the largest page Ogg allows
@@ -40,10 +46,15 @@ public final class OggStreamSource extends BlockSource {
     private int sampleRate;
     private int channels;
     private short[] pcm = new short[0];
+    private final Consumer<String> onTitle; // gets "Artist - Title" (or "") at every new stream; null = not wanted
 
-    /** Takes ownership of {@code in}: it is closed if opening fails, and by {@link #close()}. */
-    public OggStreamSource(InputStream in) throws IOException {
+    /**
+     * Takes ownership of {@code in}: it is closed if opening fails, and by {@link #close()}. Each song's title goes to
+     * {@code onTitle} (may be null).
+     */
+    public OggStreamSource(InputStream in, Consumer<String> onTitle) throws IOException {
         this.in = new DataInputStream(in);
+        this.onTitle = onTitle;
         try {
             if (!readPage()) throw new IOException("The stream contains no Ogg pages");
             openDecoder();
@@ -161,7 +172,26 @@ public final class OggStreamSource extends BlockSource {
             } else if (rate != sampleRate || ch != channels) {
                 throw new FormatChangedException(rate, ch); // the sound engine cannot change the format now
             }
+            if (onTitle != null) onTitle.accept(titleOf(STBVorbis.stb_vorbis_get_comment(handle, STBVorbisComment.malloc(stack))));
         }
+    }
+
+    // "Artist - Title" from the Vorbis comments (each one "NAME=value", UTF-8), just the one that is there, or ""
+    private static String titleOf(STBVorbisComment comments) {
+        String artist = "";
+        String title = "";
+        PointerBuffer list = comments.comment_list_length() > 0 ? comments.comment_list() : null;
+        for (int i = 0; list != null && i < comments.comment_list_length(); i++) {
+            String comment = MemoryUtil.memUTF8Safe(list.get(i));
+            if (comment == null) continue;
+            int eq = comment.indexOf('=');
+            if (eq < 0) continue;
+            String name = comment.substring(0, eq).toUpperCase(Locale.ROOT);
+            if (name.equals("ARTIST") && artist.isEmpty()) artist = comment.substring(eq + 1).strip();
+            if (name.equals("TITLE") && title.isEmpty()) title = comment.substring(eq + 1).strip();
+        }
+        if (artist.isEmpty() || title.isEmpty()) return artist + title;
+        return artist + " - " + title;
     }
 
     @Override

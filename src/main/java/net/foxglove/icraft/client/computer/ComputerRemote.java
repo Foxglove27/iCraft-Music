@@ -887,6 +887,8 @@ public final class ComputerRemote {
         if (fixed != null && apps.stream().noneMatch(app -> app.id().equals(fixed))) {
             fixedId = null; // the picked app has closed: back to the automatic choice
         }
+        // an app that has closed is asked again next time: a new start (or another version) may follow the volume
+        IGNORES_VOLUME.removeIf(id -> apps.stream().noneMatch(app -> app.id().equals(id)));
         for (MediaApp app : apps) {
             if (app.now().status() == NowPlaying.Status.PLAYING) {
                 lastPlayingId = app.id();
