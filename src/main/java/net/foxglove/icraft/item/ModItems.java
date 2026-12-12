@@ -29,8 +29,17 @@ public class ModItems {
     public static final DeferredItem<ManualItem> MANUAL = ITEMS.register("manual",
             () -> new ManualItem(new Item.Properties().stacksTo(1)));
 
-    // The front of an iPod, a crafting part (B26); white only so far
-    public static final DeferredItem<Item> IPOD_FRONTPLATE = ITEMS.registerSimpleItem("ipod_frontplate");
+    // The front of an iPod, a crafting part (B26): one per colour, tinted with the colour's dye in the model
+    public static final Map<IpodColor, DeferredItem<Item>> FRONTPLATES = new EnumMap<>(IpodColor.class);
+
+    static {
+        for (IpodColor color : IpodColor.values()) {
+            FRONTPLATES.put(color, ITEMS.registerSimpleItem(color.frontplateName()));
+        }
+    }
+
+    // The white frontplate
+    public static final DeferredItem<Item> IPOD_FRONTPLATE = FRONTPLATES.get(IpodColor.WHITE);
 
     // The hollow back of an iPod, a crafting part (B26)
     public static final DeferredItem<Item> IPOD_BACKPLATE = ITEMS.registerSimpleItem("ipod_backplate");

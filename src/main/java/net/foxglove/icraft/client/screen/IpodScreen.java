@@ -16,6 +16,7 @@ import net.foxglove.icraft.client.computer.ComputerRemote;
 import net.foxglove.icraft.client.computer.MediaApp;
 import net.foxglove.icraft.client.radio.RadioStation;
 import net.foxglove.icraft.client.radio.RadioStations;
+import net.foxglove.icraft.iCraft;
 import net.foxglove.icraft.item.IpodColor;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -47,6 +48,10 @@ import java.util.UUID;
 public class IpodScreen extends Screen {
     // ---- The texture ----
     private static final int TEX_SIZE = 1280; // the file is 1280 x 1280 pixels
+    // One skin for every colour: the white iPod, plus a mask of its body that is drawn again in the dye colour (B26);
+    // the display and the click wheel stay as drawn
+    private static final ResourceLocation SKIN = ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "textures/gui/ipod_gui.png");
+    private static final ResourceLocation SKIN_BODY = ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "textures/gui/ipod_gui_body.png");
 
     // Where the iPod is inside that file (x, y, width, height in file pixels)
     private static final int SRC_X = 288;
@@ -158,7 +163,6 @@ public class IpodScreen extends Screen {
     private final GlobalPos dock; // the dock this iPod sits in, or null when the player holds it
     private final boolean dockOwner; // only the player who docked the iPod controls the dock
     private final IpodColor color;       // this iPod's colour (the fullscreen view uses it as its accent)
-    private final ResourceLocation skin; // the GUI texture for this iPod's colour
     private final List<AlbumView> albums = new ArrayList<>();
     private final List<AlbumView> nas = new ArrayList<>();
 
@@ -290,7 +294,6 @@ public class IpodScreen extends Screen {
                       IpodColor color, @Nullable UUID ipod) {
         super(Component.translatable("screen.icraft_music.ipod"));
         this.color = color;
-        this.skin = color.guiTexture();
         this.dock = dock;
         this.dockOwner = dockOwner;
         this.discs = discs;
@@ -742,7 +745,8 @@ public class IpodScreen extends Screen {
         g.pose().translate(-BODY_W / 2.0F, -BODY_H / 2.0F, 0.0F);
 
         // 1) the iPod picture
-        g.blit(skin, 0, 0, BODY_W, BODY_H, SRC_X, SRC_Y, SRC_W, SRC_H, TEX_SIZE, TEX_SIZE);
+        g.blit(SKIN, 0, 0, BODY_W, BODY_H, SRC_X, SRC_Y, SRC_W, SRC_H, TEX_SIZE, TEX_SIZE);
+        drawTinted(g, SKIN_BODY, color);
 
         // 2) the contents of the display
         drawDisplay(g);
@@ -753,6 +757,14 @@ public class IpodScreen extends Screen {
         if (settled() && onTop(localX(mouseX), localY(mouseY))) {
             g.renderTooltip(this.font, Component.translatable("screen.icraft_music.fullscreen.hint"), mouseX, mouseY);
         }
+    }
+
+    // Draws one of the skin's masks over the iPod picture in a colour's dye
+    private static void drawTinted(GuiGraphics g, ResourceLocation mask, IpodColor tintColor) {
+        int tint = tintColor.tint();
+        g.setColor(((tint >> 16) & 0xFF) / 255.0F, ((tint >> 8) & 0xFF) / 255.0F, (tint & 0xFF) / 255.0F, 1.0F);
+        g.blit(mask, 0, 0, BODY_W, BODY_H, SRC_X, SRC_Y, SRC_W, SRC_H, TEX_SIZE, TEX_SIZE);
+        g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     private void drawDisplay(GuiGraphics g) {

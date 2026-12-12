@@ -1,0 +1,174 @@
+{
+	"credit": "iCraft: cut from the frontplate artwork",
+	"gui_light": "front",
+	"textures": {
+		"wheel": "icraft_music:item/ipod_clickwheel",
+		"symbols": "icraft_music:item/ipod_clickwheel_symbols",
+		"particle": "icraft_music:item/ipod_clickwheel"
+	},
+	"elements": [
+		{
+			"name": "ipod_clickwheel",
+			"from": [
+				5.4,
+				2.6,
+				0.5
+			],
+			"to": [
+				10.6,
+				7.8,
+				0.52
+			],
+			"faces": {
+				"south": {
+					"uv": [
+						5.4,
+						8.2,
+						10.6,
+						13.4
+					],
+					"texture": "#wheel",
+					"tintindex": 1
+				},
+				"north": {
+					"uv": [
+						10.6,
+						8.2,
+						5.4,
+						13.4
+					],
+					"texture": "#wheel",
+					"tintindex": 1
+				}
+			}
+		},
+		{
+			"name": "ipod_clickwheel_symbols",
+			"from": [
+				5.4,
+				2.6,
+				0.52
+			],
+			"to": [
+				10.6,
+				7.8,
+				0.525
+			],
+			"faces": {
+				"south": {
+					"uv": [
+						5.4,
+						8.2,
+						10.6,
+						13.4
+					],
+					"texture": "#symbols"
+				}
+			}
+		}
+	],
+	"display": {
+		"thirdperson_righthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				0.0,
+				6.388,
+				10.06
+			],
+			"scale": [
+				1.21,
+				1.21,
+				1.21
+			]
+		},
+		"firstperson_righthand": {
+			"rotation": [
+				0,
+				-90,
+				25
+			],
+			"translation": [
+				-10.071,
+				6.996,
+				-0.64
+			],
+			"scale": [
+				1.496,
+				1.496,
+				1.496
+			]
+		},
+		"ground": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				0.0,
+				5.08,
+				8.236
+			],
+			"scale": [
+				1.1,
+				1.1,
+				1.1
+			]
+		},
+		"head": {
+			"rotation": [
+				0,
+				180,
+				0
+			],
+			"translation": [
+				0.0,
+				19.16,
+				-9.473
+			],
+			"scale": [
+				2.2,
+				2.2,
+				2.2
+			]
+		},
+		"fixed": {
+			"rotation": [
+				0,
+				180,
+				0
+			],
+			"translation": [
+				0.0,
+				6.16,
+				-16.473
+			],
+			"scale": [
+				2.2,
+				2.2,
+				2.2
+			]
+		},
+		"gui": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				0.0,
+				6.16,
+				16.473
+			],
+			"scale": [
+				2.2,
+				2.2,
+				2.2
+			]
+		}
+	}
+}

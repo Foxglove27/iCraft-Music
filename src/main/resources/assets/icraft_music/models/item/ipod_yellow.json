@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "icraft_music:item/ipod_yellow"
-  }
+	"parent": "icraft_music:item/ipod_assembled"
 }

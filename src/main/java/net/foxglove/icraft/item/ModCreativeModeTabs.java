@@ -5,6 +5,7 @@ import net.foxglove.icraft.iCraft;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -26,7 +27,9 @@ public class ModCreativeModeTabs {
                         output.accept(ModBlocks.SPEAKER);
                         output.accept(ModBlocks.DOCK);
                         output.accept(ModItems.MANUAL);
-                        output.accept(ModItems.IPOD_FRONTPLATE);
+                        for (DeferredItem<Item> frontplate : ModItems.FRONTPLATES.values()) {
+                            output.accept(frontplate);
+                        }
                         output.accept(ModItems.IPOD_BACKPLATE);
                         output.accept(ModItems.IPOD_SCREEN);
                         output.accept(ModItems.IPOD_LOGICBOARD);

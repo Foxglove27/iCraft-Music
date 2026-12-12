@@ -1,6 +1,7 @@
 {
 	"format_version": "1.9.0",
 	"credit": "Made with Blockbench",
+	"gui_light": "front",
 	"textures": {
 		"0": "icraft_music:item/ipod_screen",
 		"1": "icraft_music:item/ipod_inside"
@@ -20,6 +21,33 @@
 			}
 		}
 	],
+	"display": {
+		"thirdperson_righthand": {
+			"rotation": [0, 0, 0],
+			"translation": [0, 1.405, 5.373],
+			"scale": [0.55, 0.55, 0.55]
+		},
+		"firstperson_righthand": {
+			"rotation": [0, -90, 25],
+			"translation": [-4.276, 1.413, 1.963],
+			"scale": [0.68, 0.68, 0.68]
+		},
+		"ground": {
+			"rotation": [0, 0, 0],
+			"translation": [0, 0.55, 3.975],
+			"scale": [0.5, 0.5, 0.5]
+		},
+		"head": {
+			"rotation": [0, 180, 0],
+			"translation": [0, 10.1, -0.95],
+			"scale": [1, 1, 1]
+		},
+		"fixed": {
+			"rotation": [0, 180, 0],
+			"translation": [0, -2.9, -7.95],
+			"scale": [1, 1, 1]
+		}
+	},
 	"groups": [
 		{
 			"name": "ipod_screen",

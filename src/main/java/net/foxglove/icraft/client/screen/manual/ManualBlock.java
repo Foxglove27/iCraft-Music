@@ -178,7 +178,7 @@ public sealed interface ManualBlock {
     /** The iPod itself (its GUI skin, scaled down) next to what each part of the click wheel does. */
     final class Wheel extends Picture {
         // the iPod inside the 1280 x 1280 skin (see IpodScreen)
-        private static final ResourceLocation SKIN = ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "textures/gui/ipod_gui_white.png");
+        private static final ResourceLocation SKIN = ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "textures/gui/ipod_gui.png");
         private static final int U = 288, V = 144, UW = 704, VH = 1024, TEX = 1280;
         private static final int H = 96, W = H * UW / VH;
 
