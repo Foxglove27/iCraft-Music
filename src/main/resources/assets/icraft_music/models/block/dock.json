@@ -1,33 +1,96 @@
 {
-  "textures": {
-    "particle": "icraft_music:block/dock",
-    "dock": "icraft_music:block/dock"
-  },
-  "elements": [
-    {
-      "name": "base",
-      "from": [1, 0, 1],
-      "to": [15, 3, 15],
-      "faces": {
-        "north": { "texture": "#dock" },
-        "east": { "texture": "#dock" },
-        "south": { "texture": "#dock" },
-        "west": { "texture": "#dock" },
-        "up": { "texture": "#dock" },
-        "down": { "texture": "#dock" }
-      }
-    },
-    {
-      "name": "back rest",
-      "from": [3, 3, 10],
-      "to": [13, 10, 14],
-      "faces": {
-        "north": { "texture": "#dock" },
-        "east": { "texture": "#dock" },
-        "south": { "texture": "#dock" },
-        "west": { "texture": "#dock" },
-        "up": { "texture": "#dock" }
-      }
-    }
-  ]
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"textures": {
+		"2": "icraft_music:eFuv_PRRjlCpkvpAyu6P0g/dock",
+		"3": "icraft_music:2iyVEv3ZCseHmsjQtD097g/speaker_side",
+		"4": "icraft_music:csolu1bv1XoNQQwD04aI4A/speaker_front"
+	},
+	"elements": [
+		{
+			"name": "dock",
+			"from": [0, 0, 0],
+			"to": [16, 3, 16],
+			"faces": {
+				"north": {"uv": [0, 15, 16, 16], "rotation": 180, "texture": "#2"},
+				"east": {"uv": [15, 0, 16, 16], "rotation": 270, "texture": "#2"},
+				"south": {"uv": [0, 0, 16, 1], "texture": "#2"},
+				"west": {"uv": [0, 0, 1, 16], "rotation": 90, "texture": "#2"},
+				"up": {"uv": [16, 0, 0, 16], "rotation": 180, "texture": "#2"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#2"}
+			}
+		},
+		{
+			"name": "speaker_side",
+			"from": [3, 3, 10],
+			"to": [13, 10, 15],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 1, 9]},
+			"faces": {
+				"north": {"uv": [16, 0, 0, 16], "texture": "#3"},
+				"east": {"uv": [15.5, 0, 16, 16], "texture": "#3"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#3"},
+				"west": {"uv": [0, 0, 0.5, 16], "texture": "#3"},
+				"up": {"uv": [0, 0, 16, 0.5], "texture": "#3"},
+				"down": {"uv": [0, 15.5, 16, 16], "texture": "#3"}
+			}
+		},
+		{
+			"name": "speaker_front",
+			"from": [13, 3, 10],
+			"to": [14, 10, 15],
+			"rotation": {"angle": 0, "axis": "y", "origin": [13, 3, 21]},
+			"faces": {
+				"north": {"uv": [15.5, 0, 16, 16], "texture": "#4"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#4"},
+				"south": {"uv": [0, 0, 0.5, 16], "texture": "#4"},
+				"west": {"uv": [16, 0, 0, 16], "texture": "#4"},
+				"up": {"uv": [0, 0, 16, 0.5], "rotation": 270, "texture": "#4"},
+				"down": {"uv": [0, 15.5, 16, 16], "rotation": 90, "texture": "#4"}
+			}
+		},
+		{
+			"name": "speaker_front",
+			"from": [2, 3, 10],
+			"to": [3, 10, 15],
+			"rotation": {"angle": 0, "axis": "y", "origin": [2, 3, 21]},
+			"faces": {
+				"north": {"uv": [15.5, 0, 16, 16], "texture": "#4"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#4"},
+				"south": {"uv": [0, 0, 0.5, 16], "texture": "#4"},
+				"west": {"uv": [16, 0, 0, 16], "texture": "#4"},
+				"up": {"uv": [0, 0, 16, 0.5], "rotation": 270, "texture": "#4"},
+				"down": {"uv": [0, 15.5, 16, 16], "rotation": 90, "texture": "#4"}
+			}
+		}
+	],
+	"groups": [
+		{
+			"name": "dock",
+			"origin": [8, 8, 8],
+			"scope": 0,
+			"color": 0,
+			"children": [0]
+		},
+		{
+			"name": "speaker_side",
+			"origin": [8, 8, 8],
+			"scope": 0,
+			"color": 0,
+			"children": [1]
+		},
+		{
+			"name": "speaker_front",
+			"origin": [8, 8, 8],
+			"scope": 0,
+			"color": 0,
+			"children": [2]
+		},
+		{
+			"name": "speaker_front",
+			"origin": [8, 8, 8],
+			"scope": 0,
+			"color": 0,
+			"children": [3]
+		}
+	]
 }

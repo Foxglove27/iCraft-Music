@@ -26,6 +26,10 @@ public class ModCreativeModeTabs {
                         output.accept(ModBlocks.SPEAKER);
                         output.accept(ModBlocks.DOCK);
                         output.accept(ModItems.MANUAL);
+                        output.accept(ModItems.IPOD_FRONTPLATE);
+                        output.accept(ModItems.IPOD_BACKPLATE);
+                        output.accept(ModItems.IPOD_SCREEN);
+                        output.accept(ModItems.IPOD_LOGICBOARD);
                     }).build());
 
     public static void register(IEventBus eventbus){

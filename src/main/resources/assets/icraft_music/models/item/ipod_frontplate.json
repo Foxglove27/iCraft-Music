@@ -1,0 +1,126 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"textures": {
+		"2": "icraft_music:item/ipod_frontplate",
+		"4": "icraft_music:item/ipod_inside"
+	},
+	"elements": [
+		{
+			"name": "ipod_frontplate_below",
+			"from": [4.4, 2, 0],
+			"to": [11.6, 8.6, 0.5],
+			"faces": {
+				"north": {"uv": [11.6, 7.4, 4.4, 14], "texture": "#4"},
+				"east": {"uv": [6, 2.1, 6.1, 2.2], "texture": "#2"},
+				"south": {"uv": [4.4, 7.4, 11.6, 14], "texture": "#2"},
+				"west": {"uv": [6, 2.1, 6.1, 2.2], "texture": "#2"},
+				"up": {"uv": [4.4, 7.4, 11.6, 14], "texture": "#4"},
+				"down": {"uv": [4.425, 7.8, 11.625, 8.175], "texture": "#2"}
+			}
+		},
+		{
+			"name": "ipod_frontplate_above",
+			"from": [4.4, 13.2, 0],
+			"to": [11.6, 14, 0.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 11.2, 0]},
+			"faces": {
+				"north": {"uv": [11.6, 2, 4.4, 2.8], "texture": "#4"},
+				"east": {"uv": [6, 2.1, 6.1, 2.2], "texture": "#2"},
+				"south": {"uv": [4.4, 2, 11.6, 2.8], "texture": "#2"},
+				"west": {"uv": [6, 2.1, 6.1, 2.2], "texture": "#2"},
+				"up": {"uv": [4.4, 2, 11.6, 2.2], "texture": "#2"},
+				"down": {"uv": [4.4, 2, 11.6, 2.8], "texture": "#4"}
+			}
+		},
+		{
+			"name": "ipod_frontplate_left",
+			"from": [4.4, 8.6, 0],
+			"to": [4.8, 13.2, 0.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 6.6, 0]},
+			"faces": {
+				"north": {"uv": [4.8, 2.8, 4.4, 7.4], "texture": "#4"},
+				"east": {"uv": [4.4, 2.8, 4.8, 7.4], "texture": "#4"},
+				"south": {"uv": [4.4, 2.8, 4.8, 7.4], "texture": "#2"},
+				"west": {"uv": [4.4, 2.8, 4.8, 7.4], "texture": "#2"},
+				"up": {"uv": [4.4, 2.8, 4.8, 7.4], "texture": "#2"},
+				"down": {"uv": [4.4, 2.8, 4.8, 7.4], "texture": "#2"}
+			}
+		},
+		{
+			"name": "ipod_frontplate_right",
+			"from": [11.2, 8.6, 0],
+			"to": [11.6, 13.2, 0.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [6.8, 6.6, 0]},
+			"faces": {
+				"north": {"uv": [11.6, 2.8, 11.2, 7.4], "texture": "#4"},
+				"east": {"uv": [11.2, 2.8, 11.6, 7.4], "texture": "#2"},
+				"south": {"uv": [11.2, 2.8, 11.6, 7.4], "texture": "#2"},
+				"west": {"uv": [11.2, 2.8, 11.6, 7.4], "texture": "#4"},
+				"up": {"uv": [11.2, 2.8, 11.6, 7.4], "texture": "#2"},
+				"down": {"uv": [11.2, 2.8, 11.6, 7.4], "texture": "#2"}
+			}
+		},
+		{
+			"name": "ipod_frontplate",
+			"from": [4.2, 2.2, 0],
+			"to": [4.4, 13.8, 0.5],
+			"faces": {
+				"north": {"uv": [4.4, 2.2, 4.2, 13.8], "texture": "#4"},
+				"east": {"uv": [4.375, 2.2, 4.4, 13.8], "texture": "#2"},
+				"south": {"uv": [4.2, 2.2, 4.4, 13.8], "texture": "#2"},
+				"west": {"uv": [4.2, 2.2, 4.225, 13.8], "texture": "#2"},
+				"up": {"uv": [4.2, 2.2, 4.4, 2.225], "texture": "#2"},
+				"down": {"uv": [4.2, 13.775, 4.4, 13.8], "texture": "#2"}
+			}
+		},
+		{
+			"name": "ipod_frontplate",
+			"from": [11.6, 2.2, 0],
+			"to": [11.8, 13.8, 0.5],
+			"faces": {
+				"north": {"uv": [11.8, 2.2, 11.6, 13.8], "texture": "#4"},
+				"east": {"uv": [11.775, 2.2, 11.8, 13.8], "texture": "#2"},
+				"south": {"uv": [11.6, 2.2, 11.8, 13.8], "texture": "#2"},
+				"west": {"uv": [11.6, 2.2, 11.625, 13.8], "texture": "#2"},
+				"up": {"uv": [11.6, 2.2, 11.8, 2.225], "texture": "#2"},
+				"down": {"uv": [11.6, 13.775, 11.8, 13.8], "texture": "#2"}
+			}
+		},
+		{
+			"name": "ipod_frontplate",
+			"from": [4, 2.4, 0],
+			"to": [4.2, 13.6, 0.5],
+			"faces": {
+				"north": {"uv": [4.2, 2.4, 4, 13.6], "texture": "#4"},
+				"east": {"uv": [4.175, 2.4, 4.2, 13.6], "texture": "#2"},
+				"south": {"uv": [4, 2.4, 4.2, 13.6], "texture": "#2"},
+				"west": {"uv": [4, 2.4, 4.025, 13.6], "texture": "#2"},
+				"up": {"uv": [4, 2.4, 4.2, 2.425], "texture": "#2"},
+				"down": {"uv": [4, 13.575, 4.2, 13.6], "texture": "#2"}
+			}
+		},
+		{
+			"name": "ipod_frontplate",
+			"from": [11.8, 2.4, 0],
+			"to": [12, 13.6, 0.5],
+			"faces": {
+				"north": {"uv": [12, 2.4, 11.8, 13.6], "texture": "#4"},
+				"east": {"uv": [11.975, 2.4, 12, 13.6], "texture": "#2"},
+				"south": {"uv": [11.8, 2.4, 12, 13.6], "texture": "#2"},
+				"west": {"uv": [11.8, 2.4, 11.825, 13.6], "texture": "#2"},
+				"up": {"uv": [11.8, 2.4, 12, 2.425], "texture": "#2"},
+				"down": {"uv": [11.8, 13.575, 12, 13.6], "texture": "#2"}
+			}
+		}
+	],
+	"groups": [
+		{
+			"name": "ipod_frontplate",
+			"origin": [8, 8, 8],
+			"scope": 0,
+			"color": 0,
+			"children": [0, 1, 2, 3, 4, 5, 6, 7]
+		}
+	]
+}

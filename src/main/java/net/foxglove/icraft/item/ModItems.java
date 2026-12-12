@@ -29,6 +29,18 @@ public class ModItems {
     public static final DeferredItem<ManualItem> MANUAL = ITEMS.register("manual",
             () -> new ManualItem(new Item.Properties().stacksTo(1)));
 
+    // The front of an iPod, a crafting part (B26); white only so far
+    public static final DeferredItem<Item> IPOD_FRONTPLATE = ITEMS.registerSimpleItem("ipod_frontplate");
+
+    // The hollow back of an iPod, a crafting part (B26)
+    public static final DeferredItem<Item> IPOD_BACKPLATE = ITEMS.registerSimpleItem("ipod_backplate");
+
+    // The display of an iPod, a crafting part (B26)
+    public static final DeferredItem<Item> IPOD_SCREEN = ITEMS.registerSimpleItem("ipod_screen");
+
+    // The circuit board of an iPod, a crafting part (B26)
+    public static final DeferredItem<Item> IPOD_LOGICBOARD = ITEMS.registerSimpleItem("ipod_logicboard");
+
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);
     }
