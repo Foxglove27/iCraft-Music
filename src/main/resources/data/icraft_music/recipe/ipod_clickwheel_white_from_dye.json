@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "ipod_clickwheel",
+  "ingredients": [
+    {
+      "tag": "icraft_music:clickwheels"
+    },
+    {
+      "tag": "c:dyes/white"
+    }
+  ],
+  "result": {
+    "id": "icraft_music:ipod_clickwheel"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "N": {
+      "item": "minecraft:gold_nugget"
+    },
+    "D": {
+      "tag": "c:dyes/green"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "pattern": [
+    "N N",
+    "DDD",
+    "RRR"
+  ],
+  "result": {
+    "id": "icraft_music:ipod_logicboard"
+  }
+}

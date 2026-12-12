@@ -13,7 +13,7 @@
 
 ## Features
 
-- **The iPod**: a click-wheel player in eight colours (dye it in the crafting grid), with covers, search and a now-playing panel.
+- **The iPod**: a click-wheel player built from parts; its frontplate, click wheel and centre button each come in all 16 dye colours and can be swapped in the crafting grid, with covers, search and a now-playing panel.
 - **Your own files**: Ogg, MP3, FLAC, WAV and M4A/M4B. No extra tools needed.
 - **Music, audiobooks and podcasts**: separate menus. Audiobooks and podcasts remember where you stopped.
 - **Recently played**: the last 20 albums, books and shows you played, one click to go on with them (also in the fullscreen view).

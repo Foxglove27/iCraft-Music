@@ -1,15 +1,15 @@
 {
-  "type": "icraft_music:ipod_dye",
+  "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
     {
-      "tag": "icraft_music:ipods"
+      "item": "minecraft:stone_button"
     },
     {
       "tag": "c:dyes/white"
     }
   ],
   "result": {
-    "id": "icraft_music:ipod"
+    "id": "icraft_music:ipod_button"
   }
 }

@@ -2,17 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "W": {
+      "item": "minecraft:gray_wool"
     },
-    "J": {
-      "item": "minecraft:jukebox"
+    "N": {
+      "item": "minecraft:note_block"
     }
   },
   "pattern": [
-    "III",
-    "IJI",
-    "III"
+    "WNW"
   ],
   "result": {
     "id": "icraft_music:speaker"

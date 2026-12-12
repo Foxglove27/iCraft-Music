@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "ipod_frontplate",
+  "ingredients": [
+    {
+      "tag": "icraft_music:frontplates"
+    },
+    {
+      "tag": "c:dyes/lime"
+    }
+  ],
+  "result": {
+    "id": "icraft_music:ipod_frontplate_lime"
+  }
+}

@@ -2,14 +2,23 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "I": { "item": "minecraft:iron_ingot" },
-    "R": { "item": "minecraft:redstone" },
-    "S": { "item": "minecraft:smooth_stone_slab" }
+    "C": {
+      "item": "minecraft:gray_concrete"
+    },
+    "S": {
+      "item": "icraft_music:speaker"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "L": {
+      "item": "minecraft:smooth_stone_slab"
+    }
   },
   "pattern": [
-    "III",
-    "IRI",
-    "SSS"
+    " C ",
+    "SDS",
+    "LLL"
   ],
   "result": {
     "id": "icraft_music:dock"

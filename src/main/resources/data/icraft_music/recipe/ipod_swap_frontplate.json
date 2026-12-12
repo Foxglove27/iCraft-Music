@@ -1,15 +1,15 @@
 {
-  "type": "icraft_music:ipod_dye",
+  "type": "icraft_music:ipod_part_swap",
   "category": "misc",
   "ingredients": [
     {
       "tag": "icraft_music:ipods"
     },
     {
-      "tag": "c:dyes/pink"
+      "tag": "icraft_music:frontplates"
     }
   ],
   "result": {
-    "id": "icraft_music:ipod_pink"
+    "id": "icraft_music:ipod"
   }
 }

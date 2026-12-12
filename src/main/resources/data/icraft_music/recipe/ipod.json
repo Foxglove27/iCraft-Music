@@ -1,21 +1,25 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "icraft_music:ipod_assembly",
   "category": "misc",
-  "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
+  "ingredients": [
+    {
+      "item": "icraft_music:ipod_backplate"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    {
+      "tag": "icraft_music:frontplates"
     },
-    "G": {
-      "item": "minecraft:glass"
+    {
+      "item": "icraft_music:ipod_screen"
+    },
+    {
+      "item": "icraft_music:ipod_logicboard"
+    },
+    {
+      "tag": "icraft_music:clickwheels"
+    },
+    {
+      "tag": "icraft_music:buttons"
     }
-  },
-  "pattern": [
-    "IGI",
-    "IRI",
-    "III"
   ],
   "result": {
     "id": "icraft_music:ipod"

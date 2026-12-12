@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "N": {
+      "item": "minecraft:iron_nugget"
+    },
+    "W": {
+      "tag": "c:dyes/white"
+    }
+  },
+  "pattern": [
+    "NNN",
+    "NWN",
+    "NNN"
+  ],
+  "result": {
+    "id": "icraft_music:ipod_frontplate"
+  }
+}

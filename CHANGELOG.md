@@ -2,16 +2,39 @@
 
 ## [1.0.0]
 
+### Added
+- iPods in all 16 dye colours: orange, magenta, light blue, lime, grey, light grey and brown are new.
+- iPod parts: a frontplate, a click wheel and a centre button in each iPod colour, a backplate, a screen and a logic
+  board. The frontplate, click wheel and centre button can each have their own colour.
+- Recipes for the parts: frontplate (iron nuggets and white dye), backplate (iron nuggets and grey dye), screen (glass
+  pane and lapis lazuli), logic board (gold nuggets, green dye and redstone), click wheel (clay balls and white dye)
+  and centre button (stone button and white dye). The manual has a page with them.
+- Crafting a part together with a dye gives it that colour; crafting an iPod together with a part swaps it, and the
+  old part comes back. Discs, link and name stay.
+
+### Changed
+- The iPod is crafted from its six parts instead of iron, glass and redstone.
+- New recipes for the speaker (grey wool, note block, grey wool) and the dock (grey concrete, two speakers around a
+  diamond, three smooth stone slabs).
+- The dock has a new model and texture.
+- The iPod is now a 3D model put together from its parts (with glass over the screen), in the hand, on the ground
+  and in the inventory.
+- The iPod colours are now exactly the colours of the vanilla dyes, also on the headphones and in the iPod's screen.
+  The iPod's screen shows the colours of its frontplate, click wheel and centre button, with a thinner border.
+- On Windows, playlist shortcuts only open `spotify:`, `http:` and `https:` addresses; other kinds of address could
+  start a program there.
+
+### Removed
+- The "iPod + dye" recipes: an iPod gets its colours from its frontplate, click wheel and centre button, which are
+  dyed on their own and swapped in.
+
 ### Fixed
 - Ogg Vorbis radio stations show the song title (it is read from the stream itself, as these stations send no
   separate title).
 - A computer app whose volume could not be set ("set it in the app") is tried again after it is closed and started
   again, instead of for the rest of the game.
 - A dock that still has no owner (from an old version) can only be claimed by a player near it.
-
-### Changed
-- On Windows, playlist shortcuts only open `spotify:`, `http:` and `https:` addresses; other kinds of address could
-  start a program there.
+- A shared file whose name would be unsafe is skipped before it is downloaded.
 
 ## [0.9.1]
 

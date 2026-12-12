@@ -47,6 +47,10 @@ public final class ManualContent {
 
         list.add(chapter("start",
                 page("start", "welcome", text("start.welcome.1"), text("start.welcome.2")),
+                page("start", "parts", text("start.parts.1"), new ManualBlock.Recipe("ipod_frontplate"),
+                        new ManualBlock.Recipe("ipod_backplate"), new ManualBlock.Recipe("ipod_screen"),
+                        new ManualBlock.Recipe("ipod_logicboard"), new ManualBlock.Recipe("ipod_clickwheel"),
+                        new ManualBlock.Recipe("ipod_button")),
                 page("start", "ipod", new ManualBlock.Recipe("ipod"), text("start.ipod.1")),
                 page("start", "wheel", new ManualBlock.Wheel(key("start.wheel.1")), text("start.wheel.2"), text("start.wheel.3"))));
 

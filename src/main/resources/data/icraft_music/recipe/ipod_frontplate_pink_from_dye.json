@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "ipod_frontplate",
+  "ingredients": [
+    {
+      "tag": "icraft_music:frontplates"
+    },
+    {
+      "tag": "c:dyes/pink"
+    }
+  ],
+  "result": {
+    "id": "icraft_music:ipod_frontplate_pink"
+  }
+}

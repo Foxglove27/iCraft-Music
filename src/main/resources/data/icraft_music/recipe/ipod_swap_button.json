@@ -1,15 +1,15 @@
 {
-  "type": "icraft_music:ipod_dye",
+  "type": "icraft_music:ipod_part_swap",
   "category": "misc",
   "ingredients": [
     {
       "tag": "icraft_music:ipods"
     },
     {
-      "tag": "c:dyes/green"
+      "tag": "icraft_music:buttons"
     }
   ],
   "result": {
-    "id": "icraft_music:ipod_green"
+    "id": "icraft_music:ipod"
   }
 }
