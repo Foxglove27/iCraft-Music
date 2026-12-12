@@ -43,6 +43,16 @@ public class IpodItem extends Item {
         return color;
     }
 
+    /** The colour of this iPod's click wheel (B26); white if none is stored. */
+    public static IpodColor wheelColor(ItemStack ipod) {
+        return ipod.getOrDefault(ModDataComponents.WHEEL_COLOR.get(), IpodColor.WHITE);
+    }
+
+    /** The colour of this iPod's centre button (B26); white if none is stored. */
+    public static IpodColor buttonColor(ItemStack ipod) {
+        return ipod.getOrDefault(ModDataComponents.BUTTON_COLOR.get(), IpodColor.WHITE);
+    }
+
     public static List<ItemStack> getDiscs(ItemStack ipod) {
         List<ItemStack> discs = new ArrayList<>();
         for (ItemStack stored : ipod.getOrDefault(ModDataComponents.DISCS.get(), IpodDiscs.EMPTY).discs()) {

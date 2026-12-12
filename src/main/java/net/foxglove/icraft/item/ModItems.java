@@ -41,6 +41,17 @@ public class ModItems {
     // The white frontplate
     public static final DeferredItem<Item> IPOD_FRONTPLATE = FRONTPLATES.get(IpodColor.WHITE);
 
+    // The click wheel and the centre button, crafting parts (B26): one per colour, like the frontplate
+    public static final Map<IpodColor, DeferredItem<Item>> CLICKWHEELS = new EnumMap<>(IpodColor.class);
+    public static final Map<IpodColor, DeferredItem<Item>> BUTTONS = new EnumMap<>(IpodColor.class);
+
+    static {
+        for (IpodColor color : IpodColor.values()) {
+            CLICKWHEELS.put(color, ITEMS.registerSimpleItem(color.clickwheelName()));
+            BUTTONS.put(color, ITEMS.registerSimpleItem(color.buttonName()));
+        }
+    }
+
     // The hollow back of an iPod, a crafting part (B26)
     public static final DeferredItem<Item> IPOD_BACKPLATE = ITEMS.registerSimpleItem("ipod_backplate");
 

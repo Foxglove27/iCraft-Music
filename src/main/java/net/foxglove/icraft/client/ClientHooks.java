@@ -58,6 +58,8 @@ public class ClientHooks {
                 dock,
                 dockOwner,
                 color,
+                IpodItem.wheelColor(ipod),
+                IpodItem.buttonColor(ipod),
                 ipod.get(ModDataComponents.IPOD_ID.get())));
     }
 

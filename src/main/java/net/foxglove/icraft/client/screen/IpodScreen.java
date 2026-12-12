@@ -48,10 +48,12 @@ import java.util.UUID;
 public class IpodScreen extends Screen {
     // ---- The texture ----
     private static final int TEX_SIZE = 1280; // the file is 1280 x 1280 pixels
-    // One skin for every colour: the white iPod, plus a mask of its body that is drawn again in the dye colour (B26);
-    // the display and the click wheel stay as drawn
+    // One skin for every colour: the white iPod, plus masks of its body, click wheel ring and centre button that are
+    // drawn again in their dye colours (B26); the display and the wheel's symbols stay as drawn
     private static final ResourceLocation SKIN = ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "textures/gui/ipod_gui.png");
     private static final ResourceLocation SKIN_BODY = ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "textures/gui/ipod_gui_body.png");
+    private static final ResourceLocation SKIN_WHEEL = ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "textures/gui/ipod_gui_wheel.png");
+    private static final ResourceLocation SKIN_BUTTON = ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "textures/gui/ipod_gui_button.png");
 
     // Where the iPod is inside that file (x, y, width, height in file pixels)
     private static final int SRC_X = 288;
@@ -163,6 +165,8 @@ public class IpodScreen extends Screen {
     private final GlobalPos dock; // the dock this iPod sits in, or null when the player holds it
     private final boolean dockOwner; // only the player who docked the iPod controls the dock
     private final IpodColor color;       // this iPod's colour (the fullscreen view uses it as its accent)
+    private final IpodColor wheelColor;  // its click wheel's colour
+    private final IpodColor buttonColor; // its centre button's colour
     private final List<AlbumView> albums = new ArrayList<>();
     private final List<AlbumView> nas = new ArrayList<>();
 
@@ -291,9 +295,11 @@ public class IpodScreen extends Screen {
     private LibraryCache.Snapshot shown = LibraryCache.get(); // the scan the lists were built from
 
     public IpodScreen(List<ItemStack> discs, @Nullable GlobalPos dock, boolean dockOwner,
-                      IpodColor color, @Nullable UUID ipod) {
+                      IpodColor color, IpodColor wheelColor, IpodColor buttonColor, @Nullable UUID ipod) {
         super(Component.translatable("screen.icraft_music.ipod"));
         this.color = color;
+        this.wheelColor = wheelColor;
+        this.buttonColor = buttonColor;
         this.dock = dock;
         this.dockOwner = dockOwner;
         this.discs = discs;
@@ -747,6 +753,8 @@ public class IpodScreen extends Screen {
         // 1) the iPod picture
         g.blit(SKIN, 0, 0, BODY_W, BODY_H, SRC_X, SRC_Y, SRC_W, SRC_H, TEX_SIZE, TEX_SIZE);
         drawTinted(g, SKIN_BODY, color);
+        drawTinted(g, SKIN_WHEEL, wheelColor);
+        drawTinted(g, SKIN_BUTTON, buttonColor);
 
         // 2) the contents of the display
         drawDisplay(g);

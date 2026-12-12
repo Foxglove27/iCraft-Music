@@ -45,6 +45,20 @@ public class ModDataComponents {
                     .networkSynchronized(UUIDUtil.STREAM_CODEC)
                     .build());
 
+    // The colour of an iPod's click wheel (B26); missing = white (IpodItem.wheelColor)
+    public static final Supplier<DataComponentType<IpodColor>> WHEEL_COLOR =
+            COMPONENTS.register("wheel_color", () -> DataComponentType.<IpodColor>builder()
+                    .persistent(IpodColor.CODEC)
+                    .networkSynchronized(IpodColor.STREAM_CODEC)
+                    .build());
+
+    // The colour of an iPod's centre button (B26); missing = white (IpodItem.buttonColor)
+    public static final Supplier<DataComponentType<IpodColor>> BUTTON_COLOR =
+            COMPONENTS.register("button_color", () -> DataComponentType.<IpodColor>builder()
+                    .persistent(IpodColor.CODEC)
+                    .networkSynchronized(IpodColor.STREAM_CODEC)
+                    .build());
+
     public static void register(IEventBus eventBus) {
         COMPONENTS.register(eventBus);
     }

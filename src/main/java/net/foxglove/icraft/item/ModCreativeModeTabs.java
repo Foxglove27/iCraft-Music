@@ -30,6 +30,12 @@ public class ModCreativeModeTabs {
                         for (DeferredItem<Item> frontplate : ModItems.FRONTPLATES.values()) {
                             output.accept(frontplate);
                         }
+                        for (DeferredItem<Item> clickwheel : ModItems.CLICKWHEELS.values()) {
+                            output.accept(clickwheel);
+                        }
+                        for (DeferredItem<Item> button : ModItems.BUTTONS.values()) {
+                            output.accept(button);
+                        }
                         output.accept(ModItems.IPOD_BACKPLATE);
                         output.accept(ModItems.IPOD_SCREEN);
                         output.accept(ModItems.IPOD_LOGICBOARD);

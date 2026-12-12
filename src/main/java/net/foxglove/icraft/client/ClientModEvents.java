@@ -3,6 +3,7 @@ package net.foxglove.icraft.client;
 import net.foxglove.icraft.block.ModBlockEntities;
 import net.foxglove.icraft.iCraft;
 import net.foxglove.icraft.item.IpodColor;
+import net.foxglove.icraft.item.IpodItem;
 import net.foxglove.icraft.item.ModItems;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -24,15 +25,23 @@ public class ClientModEvents {
     }
 
     /**
-     * Item tints (B26), by the {@code tintindex} of a face: 0 = the frontplate. A frontplate and an assembled iPod
-     * tint it with their colour. Faces without a tintindex (symbols, screen, backplate) stay as painted.
+     * Item tints (B26), by the {@code tintindex} of a face: 0 = the frontplate, 1 = the click wheel, 2 = the centre
+     * button. A part item tints its own index with its colour; an assembled iPod tints 0 with its item's colour and
+     * 1 and 2 with the colours stored on the stack. Faces without a tintindex (symbols, screen, backplate) stay as painted.
      */
     @SubscribeEvent
     public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
         for (IpodColor color : IpodColor.values()) {
             int tint = color.tint();
-            event.register((stack, tintIndex) -> tintIndex == 0 ? tint : -1, ModItems.IPODS.get(color).get());
+            event.register((stack, tintIndex) -> switch (tintIndex) {
+                case 0 -> tint;
+                case 1 -> IpodItem.wheelColor(stack).tint();
+                case 2 -> IpodItem.buttonColor(stack).tint();
+                default -> -1;
+            }, ModItems.IPODS.get(color).get());
             event.register((stack, tintIndex) -> tintIndex == 0 ? tint : -1, ModItems.FRONTPLATES.get(color).get());
+            event.register((stack, tintIndex) -> tintIndex == 1 ? tint : -1, ModItems.CLICKWHEELS.get(color).get());
+            event.register((stack, tintIndex) -> tintIndex == 2 ? tint : -1, ModItems.BUTTONS.get(color).get());
         }
     }
 
