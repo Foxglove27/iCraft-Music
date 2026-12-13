@@ -18,8 +18,11 @@ build of the same library; iCraft only uses its public `javazoom.jl.decoder` cla
 - Project: <https://github.com/DV8FromTheWorld/JAADec> (original by in-somnia, <https://jaadec.sourceforge.net/>)
 - Maven: `de.sfuhrm:jaad:0.8.7`
 - Licence: public domain
-- Included unmodified inside the iCraft jar (`META-INF/jarjar/`, loaded through NeoForge jar-in-jar). Only its AAC
-  decoder is used; the MP4 container and chapter reading is done by iCraft's own `Mp4File`.
+- Only its AAC decoder (the `net.sourceforge.jaad.aac` packages) is copied into iCraft's source, in
+  `net.foxglove.icraft.client.audio.decode.jaad`; the MP4 container and chapter reading is done by iCraft's own
+  `Mp4File`. Changes: the package name, and two fixes in `syntax/ICStream.java`, each marked "iCraft fix" in the
+  code: the random numbers of perceptual noise substitution (PNS), which made such parts of a file silent, and the
+  largest allowed value 8191, which was missing from a lookup table and failed the frame.
 
 ## dbus-java 5.2.2 (the Computer row on Linux)
 

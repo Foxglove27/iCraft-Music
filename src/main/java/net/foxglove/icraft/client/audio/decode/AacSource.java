@@ -1,8 +1,8 @@
 package net.foxglove.icraft.client.audio.decode;
 
-import net.sourceforge.jaad.aac.AACException;
-import net.sourceforge.jaad.aac.Decoder;
-import net.sourceforge.jaad.aac.SampleBuffer;
+import net.foxglove.icraft.client.audio.decode.jaad.AACException;
+import net.foxglove.icraft.client.audio.decode.jaad.Decoder;
+import net.foxglove.icraft.client.audio.decode.jaad.SampleBuffer;
 
 import java.io.IOException;
 import java.util.Arrays;

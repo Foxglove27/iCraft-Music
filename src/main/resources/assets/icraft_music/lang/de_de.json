@@ -200,7 +200,7 @@
   "manual.icraft_music.music.books.1": "Ein Ordner pro Hörbuch oder Podcast; jede Datei ist ein Kapitel oder eine Folge. Eine .m4b-Datei zeigt ihre eigenen Kapitel.",
   "manual.icraft_music.music.books.2": "Es wird automatisch gespeichert bis wo zuletzt gehört wurde",
   "manual.icraft_music.music.search.title": "Suche & NAS",
-  "manual.icraft_music.music.search.1": "Menü > Suche findet Alben, Titel, Bücher und Folgen, während du tippst.",
+  "manual.icraft_music.music.search.1": "Die Lupe oben im Bildschirm des iPods öffnet die Suche: Sie findet Alben, Titel, Bücher und Folgen, während du tippst. Menü bringt dich zurück, wo du warst.",
   "manual.icraft_music.music.search.2": "Musik auf einem anderen Laufwerk oder einem NAS: trage den Ordner in der Client-Konfiguration der Mod ein. Er erscheint dann unter NAS im Menü. Die README erklärt, wie.",
   "manual.icraft_music.discs.title": "Musikplatten",
   "manual.icraft_music.discs.load.title": "Platten einlegen",

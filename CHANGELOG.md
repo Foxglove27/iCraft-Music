@@ -14,6 +14,8 @@
 
 ### Changed
 - The iPod is crafted from its six parts instead of iron, glass and redstone.
+- Search on the iPod's screen moved from the menu to a magnifying glass at the top of the screen; Menu goes back to
+  the page it was opened from.
 - New recipes for the speaker (grey wool, note block, grey wool) and the dock (grey concrete, two speakers around a
   diamond, three smooth stone slabs).
 - The dock has a new model and texture.
@@ -35,6 +37,10 @@
   again, instead of for the rest of the game.
 - A dock that still has no owner (from an old version) can only be claimed by a player near it.
 - A shared file whose name would be unsafe is skipped before it is downloaded.
+- Some .m4a and .m4b files (AAC with "noise substitution", which ffmpeg and other encoders use) played mostly or
+  completely silent, and a very loud moment in an AAC file could make the track skip.
+- In Computer mode the fullscreen time bar no longer disappears after skipping 10 seconds or clicking the bar, when
+  the app (such as Spotify on Windows) stops reporting the track's length for a while.
 
 ## [0.9.1]
 

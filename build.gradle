@@ -122,12 +122,8 @@ dependencies {
         version { strictly '[1.0.1,1.1)'; prefer '1.0.1' }
     }
 
-    // AAC / MP4 decoding for .m4a and .m4b (public domain, bundled through jar-in-jar; see THIRD_PARTY.md)
-    implementation 'de.sfuhrm:jaad:0.8.7'
-    additionalRuntimeClasspath 'de.sfuhrm:jaad:0.8.7'
-    jarJar(implementation('de.sfuhrm:jaad')) {
-        version { strictly '[0.8.7,0.9)'; prefer '0.8.7' }
-    }
+    // AAC decoding for .m4a and .m4b: JAAD's decoder is copied into decode/jaad/ (public domain, with two fixes;
+    // see THIRD_PARTY.md), so it is no longer a dependency here
 
     // D-Bus for the Computer row on Linux (MPRIS media controls; MIT, bundled through jar-in-jar; see THIRD_PARTY.md).
     // Its only dependency, slf4j-api, comes with Minecraft, so it is not bundled.

@@ -46,7 +46,7 @@ ipod/
   radio/                  optional: internet radio stations, see Internet radio below
 ```
 
-4. Right-click the iPod and pick Music, Audiobooks, Podcasts, Recently played or Search. Double-click the top of the iPod (above its screen) for the fullscreen view, which also holds **Radio** and **Computer** (bottom right).
+4. Right-click the iPod and pick Music, Audiobooks, Podcasts or Recently played; the magnifying glass at the top of its screen searches. Double-click the top of the iPod (above its screen) for the fullscreen view, which also holds **Radio** and **Computer** (bottom right).
 
 ### Internet radio
 

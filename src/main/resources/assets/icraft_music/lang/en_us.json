@@ -200,7 +200,7 @@
   "manual.icraft_music.music.books.1": "One folder per book or show; each file is a chapter or an episode. A .m4b file shows its own chapters.",
   "manual.icraft_music.music.books.2": "They remember where you stopped and open on the chapter you were listening to.",
   "manual.icraft_music.music.search.title": "Search & NAS",
-  "manual.icraft_music.music.search.1": "Menu > Search finds albums, songs, books and episodes while you type.",
+  "manual.icraft_music.music.search.1": "The magnifying glass at the top of the iPod's screen opens the search: it finds albums, songs, books and episodes while you type. Menu goes back to where you were.",
   "manual.icraft_music.music.search.2": "Music on another drive or a NAS: add its folder in the mod's client config. It then shows up under NAS in the menu. The README explains how.",
   "manual.icraft_music.discs.title": "Music discs",
   "manual.icraft_music.discs.load.title": "Loading discs",

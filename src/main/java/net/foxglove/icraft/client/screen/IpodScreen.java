@@ -136,7 +136,7 @@ public class IpodScreen extends Screen {
     private static final int MENU_SETTINGS = 3;
     private static final int MENU_NAS = 4;
     // the entries of the NAS submenu
-    private static final int MENU_SEARCH = 8;
+    // (8 was the Search row; search opens from the header's icon since B33)
     private static final int MENU_MANUAL = 9; // opens the iCraft Manual
     private static final int MENU_RECENT = 10; // Recently played (B28)
     private static final int NAS_MUSIC = 5;
@@ -184,6 +184,24 @@ public class IpodScreen extends Screen {
     private String searchQuery = "";
     private boolean cameFromSearch; // the album page was opened from a search result: Menu goes back to the results
     private int searchSelected;
+    // B33: search opens from the header's icon on any page; Menu (or Backspace with nothing typed) on the search page
+    // goes back to that page. This is everything needed to show it again as it was.
+    private record SearchReturn(Page page, int selected, @Nullable AlbumView open, int openedIndex,
+                                boolean cameFromRecent, boolean inNas, AlbumSection albumSection,
+                                BookSection bookSection) {}
+    @Nullable
+    private SearchReturn searchReturn;
+    // The header's search icon, '#' = a pixel: a magnifying glass
+    private static final String[] SEARCH_ICON = {
+            ".###...",
+            "#...#..",
+            "#...#..",
+            "#...#..",
+            ".###...",
+            ".....#.",
+            "......#"};
+    private static final int SEARCH_ICON_W = 7;
+    private static final int SEARCH_ICON_Y = DISPLAY_Y + (HEADER_H - SEARCH_ICON.length) / 2;
 
     // ---- Recently played (B28): the albums, books and shows from RecentlyPlayed, found in the lists above ----
     // 'row' is the track or chapter to start from; 'tag' is the search tag shown on the right (album, book, show)
@@ -229,8 +247,8 @@ public class IpodScreen extends Screen {
             if (LocalMusic.hasNasFolders(LocalMusic.Section.PODCASTS)) ids.add(NAS_PODCASTS);
             return ids;
         }
-        return nasEnabled ? List.of(MENU_MUSIC, MENU_NAS, MENU_BOOKS, MENU_PODCASTS, MENU_RECENT, MENU_SEARCH, MENU_SETTINGS, MENU_MANUAL)
-                : List.of(MENU_MUSIC, MENU_BOOKS, MENU_PODCASTS, MENU_RECENT, MENU_SEARCH, MENU_SETTINGS, MENU_MANUAL);
+        return nasEnabled ? List.of(MENU_MUSIC, MENU_NAS, MENU_BOOKS, MENU_PODCASTS, MENU_RECENT, MENU_SETTINGS, MENU_MANUAL)
+                : List.of(MENU_MUSIC, MENU_BOOKS, MENU_PODCASTS, MENU_RECENT, MENU_SETTINGS, MENU_MANUAL);
     }
 
     private int menuRowOf(int id) {
@@ -565,6 +583,58 @@ public class IpodScreen extends Screen {
         scroll = 0;
     }
 
+    // The header's search icon (B33): opens the search page and remembers this page for the way back
+    private void openSearch() {
+        if (page == Page.SEARCH) return;
+        if ((page == Page.TRACKS || page == Page.CHAPTERS) && cameFromSearch) {
+            menu(); // a list opened from a result: back to those results, which already know where to return
+            return;
+        }
+        searchReturn = new SearchReturn(page, selected, open, openedIndex, cameFromRecent, inNas, albumSection,
+                bookSection);
+        goTo(Page.SEARCH, 0);
+    }
+
+    // Menu on the search page: back to the page the search was opened from, or the main menu
+    private void closeSearch() {
+        SearchReturn back = searchReturn;
+        searchReturn = null;
+        cameFromSearch = false;
+        if (back == null) {
+            goTo(Page.MENU, 0);
+            return;
+        }
+        inNas = back.inNas();
+        albumSection = back.albumSection();
+        bookSection = back.bookSection();
+        openedIndex = back.openedIndex();
+        cameFromRecent = back.cameFromRecent();
+        open = back.open();
+        if (back.page() == Page.TRACKS || back.page() == Page.CHAPTERS) {
+            // a library scan may have rebuilt the lists meanwhile: then look the album up again by its name
+            AlbumView again = open != null && isListed(open) ? open : open != null ? findByName(open.name()) : null;
+            if (again == null) {
+                open = null;
+                inNas = false;
+                cameFromRecent = false;
+                goTo(Page.MENU, 0);
+                return;
+            }
+            open = again;
+        }
+        goTo(back.page(), back.selected());
+    }
+
+    // whether this album, book or show is still one of the current lists' (and not left over from an older scan)
+    private boolean isListed(AlbumView view) {
+        for (List<AlbumView> list : List.of(albums, nas, books, podcasts, nasBooks, nasPodcasts)) {
+            for (AlbumView shown : list) {
+                if (shown == view) return true;
+            }
+        }
+        return false;
+    }
+
 
     // Turns books (or podcast shows) into list entries whose rows play a chapter (or episode)
     private static void buildBooks(List<LocalMusic.Book> library, List<AlbumView> into, @Nullable UUID ipod) {
@@ -815,9 +885,9 @@ public class IpodScreen extends Screen {
             }
         };
         // while this iPod is muted for the player, "Muted" stands next to the status symbol
-        String muted = IpodMute.silences(ipodId)
-                ? Component.translatable("screen.icraft_music.ipod.muted").getString() : "";
-        int titleRoom = right - left - 10 - (muted.isEmpty() ? 0 : this.font.width(muted) + 4);
+        String muted = mutedText();
+        int iconX = searchIconX();
+        int titleRoom = iconX - 3 - left;
         String shownTitle = page == Page.SEARCH && !searchQuery.isEmpty()
                 ? this.font.plainSubstrByWidth(title.getString(), titleRoom, true) // the end of a long query
                 : fit(title.getString(), titleRoom);
@@ -832,6 +902,8 @@ public class IpodScreen extends Screen {
             g.drawString(this.font, dots, left + this.font.width(shownTitle) + 2, DISPLAY_Y + (HEADER_H - 8) / 2, headerText, wallpaperShown);
         }
         drawStatusIcon(g, right - 5);
+        if (wallpaperShown) drawSearchIcon(g, iconX + 1, SEARCH_ICON_Y + 1, 0xFF3F3F3F); // a shadow, like the text's
+        drawSearchIcon(g, iconX, SEARCH_ICON_Y, headerText);
 
         // Nothing to show (only the album and book lists can be empty)
         if (count == 0) {
@@ -962,6 +1034,32 @@ public class IpodScreen extends Screen {
         drawStatusShape(g, x, STATUS_ICON_Y, headerTextColor());
     }
 
+    // "Muted" while this iPod is muted for the player, else empty
+    private String mutedText() {
+        return IpodMute.silences(ipodId) ? Component.translatable("screen.icraft_music.ipod.muted").getString() : "";
+    }
+
+    // Left edge of the header's search icon (B33): left of "Muted" and the play/pause symbol, so it moves with them
+    private int searchIconX() {
+        String muted = mutedText();
+        int right = DISPLAY_X + DISPLAY_W - PAD;
+        return right - 8 - (muted.isEmpty() ? 0 : this.font.width(muted) + 4) - SEARCH_ICON_W;
+    }
+
+    // A click on the search icon counts a little around it too: the icon is only 7 pixels wide
+    private boolean onSearchIcon(double x, double y) {
+        int iconX = searchIconX();
+        return x >= iconX - 2 && x < iconX + SEARCH_ICON_W + 2 && y >= DISPLAY_Y && y < LIST_Y;
+    }
+
+    private static void drawSearchIcon(GuiGraphics g, int x, int y, int color) {
+        for (int row = 0; row < SEARCH_ICON.length; row++) {
+            for (int col = 0; col < SEARCH_ICON[row].length(); col++) {
+                if (SEARCH_ICON[row].charAt(col) == '#') g.fill(x + col, y + row, x + col + 1, y + row + 1, color);
+            }
+        }
+    }
+
     private void drawStatusShape(GuiGraphics g, int x, int y, int color) {
         if (IpodPlayer.isPaused()) {
             g.fill(x, y, x + 2, y + 5, color);
@@ -1031,7 +1129,6 @@ public class IpodScreen extends Screen {
         return Component.translatable(switch (index) {
             case MENU_MUSIC -> "screen.icraft_music.ipod.music";
             case MENU_NAS -> "screen.icraft_music.ipod.nas";
-            case MENU_SEARCH -> "screen.icraft_music.ipod.search";
             case MENU_MANUAL -> "screen.icraft_music.ipod.manual";
             case MENU_RECENT -> "screen.icraft_music.ipod.recent";
             case NAS_MUSIC -> "screen.icraft_music.ipod.music";
@@ -1133,7 +1230,6 @@ public class IpodScreen extends Screen {
                         };
                         yield Page.BOOKS;
                     }
-                    case MENU_SEARCH -> Page.SEARCH;
                     case MENU_RECENT -> Page.RECENT;
                     default -> Page.SETTINGS;
                 }, 0);
@@ -1251,7 +1347,7 @@ public class IpodScreen extends Screen {
                     goTo(page == Page.TRACKS ? Page.ALBUMS : Page.BOOKS, openedIndex);
                 }
             }
-            case SEARCH -> goTo(Page.MENU, menuRowOf(MENU_SEARCH));
+            case SEARCH -> closeSearch();
             case RECENT -> goTo(Page.MENU, menuRowOf(MENU_RECENT));
             case ALBUMS -> {
                 inNas = albumSection == AlbumSection.NAS;
@@ -1334,6 +1430,16 @@ public class IpodScreen extends Screen {
             return true;
         }
         lastTopClick = -1; // a click anywhere else breaks a double-click
+
+        // The search icon in the header (B33): opens the search; on the search page it goes back, like Menu
+        if (onSearchIcon(x, y)) {
+            if (page == Page.SEARCH) {
+                menu();
+            } else {
+                openSearch();
+            }
+            return true;
+        }
 
         // A click on one of the rows
         if (x >= DISPLAY_X && x < DISPLAY_X + DISPLAY_W && y >= LIST_Y && y < LIST_Y + ROWS * ROW_H) {

@@ -417,10 +417,26 @@ public final class ComputerRemote {
     public static IpodPlayer.Timeline timeline() {
         MediaApp app = current();
         if (app == null) return null;
-        double length = app.now().lengthSeconds();
-        double position = app.now().positionNow();
-        return length > 0 && position >= 0 ? new IpodPlayer.Timeline(position, length) : null;
+        NowPlaying now = app.now();
+        double length = now.lengthSeconds();
+        double position = now.positionNow();
+        // Some apps report no length for a while after a jump (Spotify on Windows after hold to skip or a click on
+        // the time bar, until it is paused; P11): keep the length the same track had, so the bar does not vanish
+        String track = app.id() + '\n' + (now.trackId() != null ? now.trackId()
+                : now.title() + '\n' + now.artist() + '\n' + now.album());
+        if (length > 0) {
+            knownLength = length;
+            knownLengthTrack = track;
+        } else if (!now.title().isEmpty() && track.equals(knownLengthTrack)) {
+            length = knownLength;
+        }
+        return length > 0 && position >= 0 ? new IpodPlayer.Timeline(Math.min(position, length), length) : null;
     }
+
+    // the length the current track had when the app last told it (see timeline); read on the game's thread only
+    private static double knownLength = -1;
+    @Nullable
+    private static String knownLengthTrack;
 
     public static boolean canSeek() {
         MediaApp app = current();
