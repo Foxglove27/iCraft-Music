@@ -132,11 +132,6 @@ public class DockBlockEntity extends BlockEntity {
 
     // ---- owner and playback ----
 
-    @Nullable
-    public UUID getOwner() {
-        return owner;
-    }
-
     public String getOwnerName() {
         return ownerName;
     }

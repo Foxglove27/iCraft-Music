@@ -1045,11 +1045,6 @@ public class IpodPlayer {
         }
     }
 
-    // Starts a track and remembers the list it came from, so Next/Previous know where to go
-    public static void playQueue(List<Runnable> tracks, int index) {
-        playQueue(tracks, index, false);
-    }
-
     /** Starts a list. {@code audiobook}: chapters in order, no shuffle or repeat. */
     public static void playQueue(List<Runnable> tracks, int index, boolean audiobook) {
         ComputerRemote.deactivate(); // iPod music ends Computer mode (B21)

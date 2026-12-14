@@ -17,7 +17,9 @@ questions, reads, tests and decides what happens next.
 - Chose the idea, the features and their order, and decided every behaviour and design question.
 - Works through the code in small steps, asks the AI to explain what it does and why, and
   keeps learning from it.
-- Made all artwork by hand: the item textures, the GUI skins, the block models and the logo.
+- Made all artwork by hand: the item and block textures, the 3D models of the iPod parts, the dock and the
+  headphones (in Blockbench), and the logo.
+- Wrote and recorded the two songs on the mod's own music discs.
 - Built and ran the mod after every step and tested each feature in game: singleplayer,
   a dedicated server with two players, several launchers, and together with other mods
   (a written test scenario was run before the release).
@@ -33,8 +35,9 @@ questions, reads, tests and decides what happens next.
 
 ## Not AI-written
 - The ALAC decoder (`src/main/java/net/foxglove/icraft/client/audio/decode/alac`) is a copy of Peter McQuillan's BSD-licensed Java
-  decoder. JLayer (MP3) and JAAD (AAC) are third-party libraries. See `THIRD_PARTY.md`.
-- The artwork (see above), which is all rights reserved (`LICENSE.md`).
+  decoder. JLayer (MP3) and dbus-java (Linux media controls) are third-party libraries; JAAD's AAC decoder
+  (public domain) is copied into the source with two marked fixes. See `THIRD_PARTY.md`.
+- The artwork and the disc songs (see above), which are all rights reserved (`LICENSE.md`).
 
 ## Licence note
 The code is released under the MIT licence (`LICENSE.md`) by the human author, who directed and

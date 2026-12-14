@@ -68,13 +68,4 @@ public final class ChunkAssembler implements AutoCloseable {
             out.close();
         }
     }
-
-    /** The SHA-256 of a byte array as lower-case hex (for tests and small things). */
-    public static String sha256(byte[] data) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-    }
 }

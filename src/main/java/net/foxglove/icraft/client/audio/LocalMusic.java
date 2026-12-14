@@ -349,14 +349,6 @@ public class LocalMusic {
         }
     }
 
-    /** True for a file inside an audiobook folder. */
-    public static boolean isAudiobookFile(Path file) {
-        for (Path root : rawRoots(Section.AUDIOBOOKS)) {
-            if (file.startsWith(root)) return true;
-        }
-        return false;
-    }
-
     // ---- scanning ----
 
     private static List<Path> listFolders(Path root) {

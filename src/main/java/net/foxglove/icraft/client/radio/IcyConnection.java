@@ -48,14 +48,12 @@ public final class IcyConnection implements Closeable {
     private final InputStream body;
     private final String contentType;
     private final int metaInt;
-    private final String stationName;
 
-    private IcyConnection(Socket socket, InputStream body, String contentType, int metaInt, String stationName) {
+    private IcyConnection(Socket socket, InputStream body, String contentType, int metaInt) {
         this.socket = socket;
         this.body = body;
         this.contentType = contentType;
         this.metaInt = metaInt;
-        this.stationName = stationName;
     }
 
     /** The audio data (with the title blocks still in it if {@link #metaInt()} is above 0). */
@@ -71,11 +69,6 @@ public final class IcyConnection implements Closeable {
     /** Bytes of audio between two title blocks, 0 = the station sends no titles. */
     public int metaInt() {
         return metaInt;
-    }
-
-    /** The station's own name ({@code icy-name}), or "". */
-    public String stationName() {
-        return stationName;
     }
 
     /** Closes the connection; a read that is waiting for data ends with an exception at once. */
@@ -146,7 +139,7 @@ public final class IcyConnection implements Closeable {
                         throw new RadioException(RadioException.Reason.NOT_A_STREAM, "Unusable icy-metaint " + meta);
                     }
                 }
-                return new IcyConnection(socket, body, type, metaInt, headers.getOrDefault("icy-name", "").strip());
+                return new IcyConnection(socket, body, type, metaInt);
             } catch (RadioException e) {
                 closeQuietly(socket);
                 throw e;

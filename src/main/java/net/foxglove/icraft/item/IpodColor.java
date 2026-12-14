@@ -61,11 +61,6 @@ public enum IpodColor implements StringRepresentable {
         return dye.getTextureDiffuseColor();
     }
 
-    // The vanilla dye this colour is made with.
-    public DyeColor dye() {
-        return dye;
-    }
-
     // The registry name of this colour's iPod item.
     public String itemName() {
         return itemName;

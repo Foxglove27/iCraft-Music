@@ -18,7 +18,6 @@ import net.foxglove.icraft.client.computer.ComputerRemote;
 import net.foxglove.icraft.client.computer.MediaApp;
 import net.foxglove.icraft.client.radio.RadioStation;
 import net.foxglove.icraft.client.radio.RadioStations;
-import net.foxglove.icraft.iCraft;
 import net.foxglove.icraft.item.IpodColor;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -152,7 +151,7 @@ public class IpodScreen extends Screen {
     private static final int NAS_BOOKS = 6;
     private static final int NAS_PODCASTS = 7;
     private static final int SETTING_SHUFFLE = 0;
-    private static final int SETTING_REPEAT = 1;
+    // row 1 = Repeat: the last else in settingRow and in the Settings click, so it needs no constant
     private static final int SETTING_BASS = 2;
     private static final int SETTING_WORLD = 3;
     private static final int SETTING_STEREO = 4;

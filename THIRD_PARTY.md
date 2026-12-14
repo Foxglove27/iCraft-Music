@@ -16,7 +16,7 @@ build of the same library; iCraft only uses its public `javazoom.jl.decoder` cla
 ## JAAD 0.8.7 (AAC decoding for .m4a and .m4b)
 
 - Project: <https://github.com/DV8FromTheWorld/JAADec> (original by in-somnia, <https://jaadec.sourceforge.net/>)
-- Maven: `de.sfuhrm:jaad:0.8.7`
+- Copied from: `de.sfuhrm:jaad:0.8.7` (Maven); it is no longer a separate dependency.
 - Licence: public domain
 - Only its AAC decoder (the `net.sourceforge.jaad.aac` packages) is copied into iCraft's source, in
   `net.foxglove.icraft.client.audio.decode.jaad`; the MP4 container and chapter reading is done by iCraft's own
@@ -56,8 +56,9 @@ build of the same library; iCraft only uses its public `javazoom.jl.decoder` cla
   > CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
   > OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-- Three of its classes (the decoder, its state and two small helpers) are copied into iCraft's source
-  (`net.foxglove.icraft.client.audio.decode.alac`) with their original headers, changed only to live in iCraft's
+- Five of its files (the decoder `AlacDecodeUtils`, its state `AlacFile`, and the small helpers `Defines`,
+  `LeadingZeros` and `AlacDebug`) are copied into iCraft's source
+  (`net.foxglove.icraft.client.audio.decode.alac`) with their original headers (`AlacDebug` has none), changed only to live in iCraft's
   package and to read the codec configuration straight from the MP4 file. The library's own MP4 reader is not used.
   (The licence text above is the standard BSD 3-Clause text; the original `license.txt` was not available.)
 
@@ -68,4 +69,5 @@ build of the same library; iCraft only uses its public `javazoom.jl.decoder` cla
 
 ## Written for this mod
 
-The FLAC decoder (`FlacSource`) and the MP4 reader (`Mp4File`) are original code, under the same licence as the rest of the iCraft source.
+The FLAC decoder (`FlacSource`), the MP4 reader (`Mp4File`), the radio and Computer code (MPRIS on Linux, the PowerShell
+helper `windows-media.ps1` on Windows) are original code, under the same licence as the rest of the iCraft source.

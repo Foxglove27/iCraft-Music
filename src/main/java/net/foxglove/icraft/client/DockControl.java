@@ -675,14 +675,6 @@ public final class DockControl {
                 dock.getPlayback().isPaused() ? DockControlPayload.RESUME : DockControlPayload.PAUSE, 0);
     }
 
-    /** The real pause or resume of a dock the player owns (everybody hears it). */
-    public static void togglePauseAt(DockBlockEntity dock) {
-        DockPlayback pb = dock.getPlayback();
-        if (pb == null || Minecraft.getInstance().level == null) return;
-        lastDock = GlobalPos.of(Minecraft.getInstance().level.dimension(), dock.getBlockPos());
-        send(lastDock, pb.isPaused() ? DockControlPayload.RESUME : DockControlPayload.PAUSE, 0);
-    }
-
     public static void next() {
         if (radioSkip(1)) return;
         if (slideSkip(1)) return;

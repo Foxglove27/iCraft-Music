@@ -1,6 +1,8 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="${mod_license}"
+# where players report bugs (a top-level key, not part of the [[mods]] entry)
+issueTrackerURL="https://github.com/Foxglove27/iCraft-Music/issues"
 
 [[mods]]
 modId="${mod_id}"
@@ -10,13 +12,16 @@ authors="Foxglove27"
 logoFile="assets/icraft_music/icraft_logo.png"
 logoBlur=false
 credits="JLayer (JavaZoom), JAAD (in-somnia, DV8FromTheWorld), the ALAC decoder by Peter McQuillan, dbus-java (hypfvieh)"
-# displayURL="https://www.curseforge.com/minecraft/mc-mods/..."   (add when the mod page is up)
-# issueTrackerURL="https://..."                                    (add with the bug tracker)
+displayURL="https://www.curseforge.com/minecraft/mc-mods/icraft-music-player"
 description='''
 A pocket music player for Minecraft: a click-wheel iPod, a docking station and speakers.
 
 Play your own music, audiobooks and podcasts (Ogg, MP3, FLAC, WAV, M4A/M4B) or the music discs from the game.
-Search your library, add a network share as an extra folder, and dye the iPod in eight colours.
+Search your library, make playlists, add a network share as an extra folder, listen to internet radio, or use the
+iPod as a remote for the music app on your computer.
+
+Build the iPod from its parts and give its frontplate, click wheel and centre button any of the 16 dye colours.
+Dock it and link speakers, and everybody nearby hears it.
 
 Your files stay yours: iCraft only reads them and never writes into your library.
 '''

@@ -1,8 +1,8 @@
-<p align="center"><img src="./docs/icon.png" alt="iCraft logo" width="200"></p>
+<p align="center"><img src="./docs/icraft_logo.png" alt="iCraft logo" width="200"></p>
 <h1 align="center">iCraft - Music Player<br>
 	<img src="https://img.shields.io/badge/Minecraft-1.21.1-5B8731?style=flat" alt="Minecraft 1.21.1">
 	<img src="https://img.shields.io/badge/NeoForge-21.1.233-E68C37?style=flat" alt="NeoForge 21.1">
-	<img src="https://img.shields.io/badge/status-beta-yellow?style=flat" alt="Status: beta">
+	<img src="https://img.shields.io/badge/status-release-brightgreen?style=flat" alt="Status: release">
 	<img src="https://img.shields.io/badge/code-MIT-blue?style=flat" alt="Code: MIT">
 	<br><br>
 </h1>
@@ -24,7 +24,7 @@
 - **Advancements**: an iCraft tab with advancements for building, docking and filling your iPod.
 - **Docking station and speakers**: dock your iPod, link up to four speakers (or 2x4 speaker walls) and the music plays from the blocks.
 - **Manual**: the iCraft Manual (a book and a redstone dust) explains everything in the game, with a contents list, recipes and pictures; new players get one on their first join. The iPod's menu has a **Manual** row that opens it too.
-- **Multiplayer**: players near a dock hear its music discs and only the owner controls it. Your own files are only ever heard by you.
+- **Multiplayer**: players near a dock hear its music discs and only the owner controls it. Your own files are only heard by you, unless the server owner switches on [file sharing](#file-sharing) (off by default, for private servers): then everybody near your dock hears them too.
 - **Big libraries and NAS**: add extra folders (for example a mounted network share).
 
 ## Getting started
@@ -124,9 +124,19 @@ Since version 0.1.0 the player who docked an iPod can play their **own** music, 
 - Everybody in range of the dock can hear it. Every listener can mute a dock for themselves (double-click the middle wheel button in its screen, or key `\` for everything) and can switch the download off with `downloadSharedFiles=false` in `config/icraft_music-client.toml`.
 - Where files go: `<world>/icraft_music/shared` on the server, `icraft_music-shared` in the game folder of a listener (at most 1 GB, the oldest files are removed), and the checksums of the owner's files are remembered in `icraft_music-hashes.json`.
 
+## Known limits
+
+- **File names with accents or other non-ASCII letters on Linux** (for example `AVĪCI`): the tracks and covers are not found when the launcher starts the game without a UTF-8 locale (Java then turns the letters into `?`). Start the launcher with `LC_ALL=C.UTF-8` (or another UTF-8 locale) in its environment. Windows and the Gradle dev setup are not affected.
+- **MP3** files start with about 50 ms of silence (no gapless playback), so live albums have a tiny gap between tracks.
+- **HE-AAC** (AAC+, used by some radio stations and podcasts) is untested. Files with more than 2 channels (5.1) are not played.
+- **Backpacks and accessory slots**: the iPod only counts as "with you" in the normal inventory. Its music pauses when it is moved into a backpack or a Curios slot and goes on when it comes back.
+- An iPod **copied in creative mode** keeps the ID of the original, so both count as the same iPod (shared mute, shared song).
+- A dock saved in a **structure** (structure block, schematic) loses its speakers when the structure is rotated or moved; link them again.
+- **Computer**: Linux and Windows only (not macOS). On Windows the app's volume cannot be set, and Spotify stays in front after a shortcut click (Windows does not let the game take the focus back).
+
 ## License
 
-The code is under the MIT License. The artwork (everything in `src/main/resources/assets/`) is all rights reserved. See [LICENSE.md](LICENSE.md). Bundled libraries (JLayer, JAAD, an ALAC decoder) are listed in [THIRD_PARTY.md](THIRD_PARTY.md). See the [changelog](CHANGELOG.md) for what changed in each version.
+The code is under the MIT License. The artwork (everything in `src/main/resources/assets/`) is all rights reserved. See [LICENSE.md](LICENSE.md). You may keep the artwork in a fork and use it in builds for yourself, but do not publish builds that contain it (on Modrinth, CurseForge or anywhere else): a published fork needs its own artwork. Bundled libraries (JLayer, JAAD, an ALAC decoder, dbus-java) are listed in [THIRD_PARTY.md](THIRD_PARTY.md). See the [changelog](CHANGELOG.md) for what changed in each version.
 
 See [AI-DISCLOSURE.md](AI-DISCLOSURE.md) for how AI was used in this project.
 

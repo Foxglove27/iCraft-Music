@@ -23,8 +23,9 @@
 ### Changed
 - A dock without speakers plays from itself, heard about 16 blocks away, instead of only in its owner's ears.
   Speakers still carry further (32 blocks, a speaker wall 64).
-- New mod logo in the mod list.
-- New headphones model, with speaker grilles on the ear cups.
+- New mod logo in the mod list, which now also links to the CurseForge page and the issue tracker on GitHub.
+- New headphones model, with speaker grilles on the ear cups. A helmet (or anything else on the head) now covers
+  them; before, they sat on top of it.
 - The iCraft Manual has its own item picture instead of the vanilla book.
 - The iPod is crafted from its six parts instead of iron, glass and redstone.
 - Search on the iPod's screen moved from the menu to a magnifying glass at the top of the screen; Menu goes back to
@@ -35,11 +36,12 @@
 - The iPod is now a 3D model put together from its parts (with glass over the screen), in the hand, on the ground
   and in the inventory.
 - The iPod colours are now exactly the colours of the vanilla dyes, also on the headphones and in the iPod's screen.
-  The iPod's screen shows the colours of its frontplate, click wheel and centre button, with a thinner border. The
-  click wheel's symbols are white on every colour except white.
+  The click wheel's symbols are white on every colour except white.
 - The back of the iPod has a new logo.
 - The iPod's screen (right-click) shows the iPod's own 3D model, which turns into place as it slides in; the
   manual's click wheel page shows it too.
+- The licence now says what forks may do with the artwork: keep it and use it in builds for themselves, but not
+  publish builds that contain it.
 - On Windows, playlist shortcuts only open `spotify:`, `http:` and `https:` addresses; other kinds of address could
   start a program there.
 
@@ -54,7 +56,8 @@
   separate title).
 - A computer app whose volume could not be set ("set it in the app") is tried again after it is closed and started
   again, instead of for the rest of the game.
-- A dock that still has no owner (from an old version) can only be claimed by a player near it.
+- A dock that still has no owner (from an old version) can only be claimed by a player near it, and dock controls
+  from players who are too far away no longer write a line into the server log.
 - A shared file whose name would be unsafe is skipped before it is downloaded.
 - Some .m4a and .m4b files (AAC with "noise substitution", which ffmpeg and other encoders use) played mostly or
   completely silent, and a very loud moment in an AAC file could make the track skip.

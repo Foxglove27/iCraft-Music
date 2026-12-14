@@ -10,6 +10,10 @@ This license applies to any files under the following directories:
 
 - ./src/main/resources/assets/
 
+You may keep these files in a fork of this repository and use them in builds for your own private use. You may not
+publish or distribute builds that contain them (on Modrinth, CurseForge or anywhere else); a published fork must
+replace them with its own artwork.
+
 ---
 
 ## Code License (MIT)

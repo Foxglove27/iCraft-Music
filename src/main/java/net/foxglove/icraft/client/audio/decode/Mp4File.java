@@ -78,10 +78,6 @@ public final class Mp4File implements AutoCloseable {
         return durationSeconds;
     }
 
-    public List<Marker> markers() {
-        return markers;
-    }
-
     public int sampleCount() {
         return sampleSizes.length;
     }
