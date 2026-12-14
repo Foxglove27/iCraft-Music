@@ -1,5 +1,6 @@
 package net.foxglove.icraft.client.screen;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import net.foxglove.icraft.client.IpodMute;
 import net.foxglove.icraft.client.DockControl;
@@ -11,6 +12,7 @@ import net.foxglove.icraft.client.audio.CoverArt;
 import net.foxglove.icraft.client.audio.LibraryCache;
 import net.foxglove.icraft.client.audio.LocalMusic;
 import net.foxglove.icraft.client.audio.RecentlyPlayed;
+import net.foxglove.icraft.client.audio.SongPlaylists;
 import net.foxglove.icraft.client.audio.Wallpaper;
 import net.foxglove.icraft.client.computer.ComputerRemote;
 import net.foxglove.icraft.client.computer.MediaApp;
@@ -44,25 +46,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.Function;
 
 public class IpodScreen extends Screen {
-    // ---- The texture ----
-    private static final int TEX_SIZE = 1280; // the file is 1280 x 1280 pixels
-    // One skin for every colour: the white iPod, plus masks of its body, click wheel ring and centre button that are
-    // drawn again in their dye colours (B26); the display and the wheel's symbols stay as drawn
-    private static final ResourceLocation SKIN = ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "textures/gui/ipod_gui.png");
-    private static final ResourceLocation SKIN_BODY = ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "textures/gui/ipod_gui_body.png");
-    private static final ResourceLocation SKIN_WHEEL = ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "textures/gui/ipod_gui_wheel.png");
-    private static final ResourceLocation SKIN_BUTTON = ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "textures/gui/ipod_gui_button.png");
-
-    // Where the iPod is inside that file (x, y, width, height in file pixels)
-    private static final int SRC_X = 288;
-    private static final int SRC_Y = 144;
-    private static final int SRC_W = 704;
-    private static final int SRC_H = 1024;
-
     // ---- Sizes ----
-    // How many GUI pixels one pixel of the artwork is drawn as. Change this to resize the iPod.
+    // The layout below is counted in "artwork pixels" (from the flat picture the screen was first drawn from;
+    // one is a fifth of a model unit): PX is how many GUI pixels one of them is. Change it to resize the iPod.
+    // BODY_W x BODY_H is the iPod with a margin of two artwork pixels all round (the model's body is 40 x 60).
     private static final int PX = 4;
 
     private static final int BODY_W = 44 * PX;
@@ -81,6 +71,22 @@ public class IpodScreen extends Screen {
     private static final int WHEEL_Y = 46 * PX;
     private static final int WHEEL_R = 13 * PX; // outer radius
     private static final int CENTER_R = 5 * PX; // radius of the middle button
+
+    // ---- The 3D model (P18a, drawn by IpodModelView) ----
+    // GUI pixels (before fitScale) per model unit (1/16 block). The model's body (x 4-12, y 2-14) then covers
+    // artwork pixels 2-42 x 2-62, its screen the display and its wheel the wheel, so the constants above fit it.
+    // Re-measure them if the model changes.
+    private static final float MODEL_UNIT = 5 * PX;
+    // How far in front of the dimmed background the model is drawn, so the background never hides it
+    private static final float MODEL_Z = 200.0F;
+    // The model's front (glass, wheel) is less than half a unit in front of its centre. The display's contents are
+    // drawn just in front of it, in the same turn, so they stay on the screen while the iPod turns into place.
+    private static final float DISPLAY_Z = 0.5F * MODEL_UNIT + 1.0F;
+    // The middle of the (hidden) glass: model z 1.3125, moved 7.0625 forward by ipod_assembled, minus the centre 8.
+    // It lies between the front of the model's screen (0.3625 units) and the front of the frontplate (0.4125).
+    private static final float GLASS_Z = 0.375F * MODEL_UNIT;
+    // How far the iPod is turned (degrees) when it starts to slide in; it ends facing the player
+    private static final float TURN_DEGREES = 25.0F;
 
     // The list inside the display
     private static final int LIST_Y = DISPLAY_Y + HEADER_H;
@@ -126,8 +132,10 @@ public class IpodScreen extends Screen {
     }
 
     // Which list the display is showing. Menu goes up one level: TRACKS -> ALBUMS -> MENU,
-    // CHAPTERS -> BOOKS -> MENU, SETTINGS -> MENU.
-    private enum Page { MENU, ALBUMS, TRACKS, BOOKS, CHAPTERS, SETTINGS, SEARCH, CONFIRM_RESET, RECENT }
+    // CHAPTERS -> BOOKS -> MENU, SETTINGS -> MENU, a playlist's TRACKS -> PLAYLISTS -> MENU.
+    // ACTIONS (the right-click menu) and NAME (typing a playlist's name) go back to the page they were opened on.
+    private enum Page { MENU, ALBUMS, TRACKS, BOOKS, CHAPTERS, SETTINGS, SEARCH, CONFIRM_RESET, RECENT, PLAYLISTS,
+        ACTIONS, NAME }
 
     // ids of the menu entries (the rows are Music, NAS (only with extra folders), Audiobooks, Podcasts, Settings)
     private static final int MENU_MUSIC = 0;
@@ -139,6 +147,7 @@ public class IpodScreen extends Screen {
     // (8 was the Search row; search opens from the header's icon since B33)
     private static final int MENU_MANUAL = 9; // opens the iCraft Manual
     private static final int MENU_RECENT = 10; // Recently played (B28)
+    private static final int MENU_PLAYLISTS = 11; // the player's own playlists (B31)
     private static final int NAS_MUSIC = 5;
     private static final int NAS_BOOKS = 6;
     private static final int NAS_PODCASTS = 7;
@@ -167,6 +176,8 @@ public class IpodScreen extends Screen {
     private final IpodColor color;       // this iPod's colour (the fullscreen view uses it as its accent)
     private final IpodColor wheelColor;  // its click wheel's colour
     private final IpodColor buttonColor; // its centre button's colour
+    @Nullable
+    private ItemStack modelStack; // a stand-in iPod with these colours, for drawing the model (IpodModelView.stack)
     private final List<AlbumView> albums = new ArrayList<>();
     private final List<AlbumView> nas = new ArrayList<>();
 
@@ -186,9 +197,11 @@ public class IpodScreen extends Screen {
     private int searchSelected;
     // B33: search opens from the header's icon on any page; Menu (or Backspace with nothing typed) on the search page
     // goes back to that page. This is everything needed to show it again as it was.
+    // 'openPlaylist' is the name of the playlist shown on the TRACKS page (null for an album), so it is found again
+    // after a rebuild even if an album has the same name
     private record SearchReturn(Page page, int selected, @Nullable AlbumView open, int openedIndex,
                                 boolean cameFromRecent, boolean inNas, AlbumSection albumSection,
-                                BookSection bookSection) {}
+                                BookSection bookSection, @Nullable String openPlaylist) {}
     @Nullable
     private SearchReturn searchReturn;
     // The header's search icon, '#' = a pixel: a magnifying glass
@@ -227,6 +240,60 @@ public class IpodScreen extends Screen {
     private boolean cameFromRecent; // the list was opened from Recently played:Menu goes back there
     private int recentSelected;
 
+    // ---- Playlists (B31): the player's own lists of songs from SongPlaylists ----
+    // 'view' holds the library's own Track objects (same play action and FileItem as in the album), so a playlist
+    // plays exactly like an album; 'stored' is, for every shown row, the song's index in the saved list (a song whose
+    // file is missing is not shown but stays saved). Not private: the fullscreen view lists them too.
+    record PlaylistRow(String name, AlbumView view, List<Integer> stored) {
+        @Nullable
+        Path cover() {
+            return view.cover();
+        }
+
+        int size() {
+            return view.tracks().size();
+        }
+
+        // a song's name, album and file, for the fullscreen view's song list (Track is private)
+        Component songName(int row) {
+            return view.tracks().get(row).name();
+        }
+
+        Component songAlbum(int row) {
+            DockControl.FileItem item = view.tracks().get(row).item();
+            return item == null ? Component.empty() : item.album();
+        }
+
+        @Nullable
+        Path song(int row) {
+            DockControl.FileItem item = view.tracks().get(row).item();
+            return item == null ? null : item.file();
+        }
+    }
+    private final List<PlaylistRow> playlistRows = new ArrayList<>();
+    private final Map<String, Track> songsById = new HashMap<>(); // every song of the lists, by SongPlaylists.idOf
+    private int playlistsSeen = -1; // SongPlaylists.generation() when the rows were built
+
+    // ---- The right-click menu (ACTIONS) and the name page (NAME) ----
+    // A row of the ACTIONS page and what choosing it does
+    private record Action(Component label, Runnable run) {}
+    private List<Action> actions = List.of();
+    private Component actionsTitle = Component.empty();
+    // where ACTIONS and NAME go back to: the page, its highlighted row and its scroll position when they were opened
+    private Page backPage = Page.MENU;
+    private int backSelected;
+    private int backScroll;
+    private String nameText = "";             // the name typed on the NAME page
+    private Component nameButton = Component.empty(); // the NAME page's only row: "Create" or "Save"
+    @Nullable
+    private Component nameError;              // why the name was refused; shown in that row until the next key
+    // what the NAME page does with the name: null when it worked, else the reason shown in the row
+    private Function<String, Component> nameDone = name -> null;
+    // a short message in the header ("Added to Road trip") until 'flashUntil'
+    private Component flashText = Component.empty();
+    private long flashUntil;
+    private static final long FLASH_MS = 1500;
+
     // ---- Radio (B20): the stations from RadioStations, read when the fullscreen view's Radio panel opens ----
     private List<RadioStation> stations = List.of();
     private List<Runnable> stationActions = List.of(); // what Next/Previous step through while a station plays here
@@ -247,8 +314,9 @@ public class IpodScreen extends Screen {
             if (LocalMusic.hasNasFolders(LocalMusic.Section.PODCASTS)) ids.add(NAS_PODCASTS);
             return ids;
         }
-        return nasEnabled ? List.of(MENU_MUSIC, MENU_NAS, MENU_BOOKS, MENU_PODCASTS, MENU_RECENT, MENU_SETTINGS, MENU_MANUAL)
-                : List.of(MENU_MUSIC, MENU_BOOKS, MENU_PODCASTS, MENU_RECENT, MENU_SETTINGS, MENU_MANUAL);
+        return nasEnabled ? List.of(MENU_MUSIC, MENU_NAS, MENU_BOOKS, MENU_PODCASTS, MENU_RECENT, MENU_PLAYLISTS,
+                MENU_SETTINGS, MENU_MANUAL)
+                : List.of(MENU_MUSIC, MENU_BOOKS, MENU_PODCASTS, MENU_RECENT, MENU_PLAYLISTS, MENU_SETTINGS, MENU_MANUAL);
     }
 
     private int menuRowOf(int id) {
@@ -377,6 +445,97 @@ public class IpodScreen extends Screen {
         buildBooks(snapshot.nasPodcasts(), nasPodcasts, ipod);
         buildSearchIndex();
         buildRecent();
+        songsById.clear();
+        for (List<AlbumView> list : List.of(albums, nas)) {
+            for (AlbumView view : list) {
+                for (Track track : view.tracks()) {
+                    if (track.item() != null) songsById.putIfAbsent(SongPlaylists.idOf(track.item().file()), track);
+                }
+            }
+        }
+        buildPlaylists();
+    }
+
+    // Turns the saved playlists into rows: each song found in the lists above becomes a row, a missing one is skipped
+    private void buildPlaylists() {
+        playlistsSeen = SongPlaylists.generation();
+        playlistRows.clear();
+        for (SongPlaylists.Playlist playlist : SongPlaylists.all()) {
+            List<Track> tracks = new ArrayList<>();
+            List<Integer> stored = new ArrayList<>();
+            Path cover = null;
+            for (int i = 0; i < playlist.songs().size(); i++) {
+                Track track = songsById.get(playlist.songs().get(i));
+                if (track == null) continue;
+                tracks.add(track);
+                stored.add(i);
+                if (cover == null && track.item() != null) cover = track.item().cover();
+            }
+            playlistRows.add(new PlaylistRow(playlist.name(),
+                    new AlbumView(Component.literal(playlist.name()), cover, null, tracks, 0, String.valueOf(tracks.size())),
+                    List.copyOf(stored)));
+        }
+    }
+
+    // The name of the playlist this list is, or null for an album, book or show
+    @Nullable
+    private String playlistNameOf(@Nullable AlbumView view) {
+        if (view == null) return null;
+        for (PlaylistRow row : playlistRows) {
+            if (row.view() == view) return row.name();
+        }
+        return null;
+    }
+
+    @Nullable
+    private PlaylistRow playlistRow(String name) {
+        for (PlaylistRow row : playlistRows) {
+            if (row.name().equalsIgnoreCase(name)) return row;
+        }
+        return null;
+    }
+
+    private int playlistIndex(String name) {
+        for (int i = 0; i < playlistRows.size(); i++) {
+            if (playlistRows.get(i).name().equalsIgnoreCase(name)) return i;
+        }
+        return -1;
+    }
+
+    /**
+     * The playlists changed (here, or in the fullscreen view): build the rows again and point the open list and the
+     * played list at their new rows. {@code renamedFrom}/{@code renamedTo} follow a playlist that was just renamed.
+     * The played list keeps following the song only if its songs are still the same, in the same order (the queue
+     * that plays is the old one).
+     */
+    private void refreshPlaylists(@Nullable String renamedFrom, @Nullable String renamedTo) {
+        String openList = playlistNameOf(open);
+        String playedList = playlistNameOf(playedAlbum);
+        AlbumView oldPlayed = playedAlbum;
+        buildPlaylists();
+        if (renamedFrom != null && renamedTo != null) {
+            if (renamedFrom.equalsIgnoreCase(openList)) openList = renamedTo;
+            if (renamedFrom.equalsIgnoreCase(playedList)) playedList = renamedTo;
+        }
+        if (playedList != null) {
+            PlaylistRow again = playlistRow(playedList);
+            playedAlbum = again != null && oldPlayed != null && again.view().tracks().equals(oldPlayed.tracks())
+                    ? again.view() : null;
+        }
+        if (openList != null) {
+            PlaylistRow again = playlistRow(openList);
+            if (again != null) {
+                open = again.view();
+            } else { // deleted: back to the playlists
+                open = null;
+                if (page == Page.TRACKS) goTo(Page.PLAYLISTS, 0);
+                if ((page == Page.ACTIONS || page == Page.NAME) && backPage == Page.TRACKS) {
+                    backPage = Page.PLAYLISTS;
+                    backSelected = 0;
+                    backScroll = 0;
+                }
+            }
+        }
     }
 
     // Turns the saved Recently played entries into rows. An entry whose file is still in the library continues
@@ -513,6 +672,103 @@ public class IpodScreen extends Screen {
         playFromOpen();
     }
 
+    // ---- Playlists for the fullscreen view (B31). This screen's tick() does not run while it is open, so the rows
+    // are rebuilt here if a playlist changed since. ----
+    List<PlaylistRow> playlistList() {
+        if (SongPlaylists.generation() != playlistsSeen) refreshPlaylists(null, null);
+        return playlistRows;
+    }
+
+    // The name of the playlist that plays now (started from this iPod: in the ears, at its dock, or as a shared list),
+    // or null
+    @Nullable
+    String playingPlaylist() {
+        String name = playlistNameOf(playedAlbum);
+        if (name == null) return null;
+        boolean playing = playedActions != null ? IpodPlayer.isQueue(playedActions) : DockControl.isFilesActive();
+        return playing ? name : null;
+    }
+
+    // Opens a playlist on the iPod and plays it from the top (shuffle picks the first song when it is on)
+    void playPlaylist(PlaylistRow row) {
+        playPlaylistFrom(row, 0);
+    }
+
+    // Opens a playlist on the iPod and plays it from one of its songs ('index' = the shown row)
+    void playPlaylistFrom(PlaylistRow row, int index) {
+        AlbumView view = playlistViewOf(row.name());
+        if (view == null || index < 0 || index >= view.tracks().size()) return;
+        cameFromSearch = false;
+        cameFromRecent = false;
+        open = view;
+        openedIndex = Math.max(0, playlistIndex(row.name()));
+        goTo(Page.TRACKS, index);
+        playFromOpen();
+    }
+
+    // The song of a search result, or null for an album, book, show, chapter or disc (only songs go into playlists)
+    @Nullable
+    static Path songOf(SearchEntry entry) {
+        if (entry.chapters() || entry.row() < 0) return null;
+        DockControl.FileItem item = entry.view().tracks().get(entry.row()).item();
+        return item == null ? null : item.file();
+    }
+
+    // Adds a song (from the search results or a playlist) to a playlist; returns what to show ("Added to ...")
+    Component addSongTo(Path song, String playlist) {
+        return addSong(playlist, song);
+    }
+
+    // What a name typed in the fullscreen view did: what to show, and whether it worked (if not, the name box
+    // stays open with the reason)
+    record NameResult(Component message, boolean ok) {}
+
+    // Makes a new playlist with a song in it
+    NameResult createPlaylistWith(Path song, String name) {
+        Component problem = nameProblem(name, null);
+        if (problem != null) return new NameResult(problem, false);
+        if (!SongPlaylists.create(name)) {
+            return new NameResult(Component.translatable("screen.icraft_music.ipod.playlist.too_many"), false);
+        }
+        return new NameResult(addSong(SongPlaylists.cleanName(name), song), true);
+    }
+
+    // ---- Editing a playlist from the fullscreen view (B31): the same steps as the ACTIONS page ----
+
+    NameResult renamePlaylist(String playlist, String name) {
+        Component problem = nameProblem(name, playlist);
+        if (problem != null) return new NameResult(problem, false);
+        String clean = SongPlaylists.cleanName(name);
+        if (!SongPlaylists.rename(playlist, clean)) {
+            return new NameResult(Component.translatable("screen.icraft_music.ipod.playlist.gone", playlist), false);
+        }
+        refreshPlaylists(playlist, clean);
+        return new NameResult(Component.empty(), true);
+    }
+
+    Component deletePlaylist(String playlist) {
+        SongPlaylists.delete(playlist);
+        refreshPlaylists(null, null);
+        return Component.translatable("screen.icraft_music.ipod.playlist.deleted", playlist);
+    }
+
+    // Moves the song on shown row 'row' one row up (-1) or down (+1), past the shown neighbour (a hidden missing
+    // song does not swallow the move)
+    void moveSong(String playlist, int row, int step) {
+        PlaylistRow list = playlistRow(playlist);
+        int other = row + step;
+        if (list == null || row < 0 || other < 0 || row >= list.size() || other >= list.size()) return;
+        SongPlaylists.swap(playlist, list.stored().get(row), list.stored().get(other));
+        refreshPlaylists(null, null);
+    }
+
+    void removeSong(String playlist, int row) {
+        PlaylistRow list = playlistRow(playlist);
+        if (list == null || row < 0 || row >= list.size()) return;
+        SongPlaylists.remove(playlist, list.stored().get(row));
+        refreshPlaylists(null, null);
+    }
+
     // The fullscreen view's Radio panel opens (IpodFullscreenScreen): read the stations again (the folder and the
     // config may have changed). The list stays here because playStation needs this iPod and its dock.
     List<RadioStation> radioStations() {
@@ -585,13 +841,14 @@ public class IpodScreen extends Screen {
 
     // The header's search icon (B33): opens the search page and remembers this page for the way back
     private void openSearch() {
+        if (page == Page.ACTIONS || page == Page.NAME) back(); // a right-click menu is closed first
         if (page == Page.SEARCH) return;
         if ((page == Page.TRACKS || page == Page.CHAPTERS) && cameFromSearch) {
             menu(); // a list opened from a result: back to those results, which already know where to return
             return;
         }
         searchReturn = new SearchReturn(page, selected, open, openedIndex, cameFromRecent, inNas, albumSection,
-                bookSection);
+                bookSection, playlistNameOf(open));
         goTo(Page.SEARCH, 0);
     }
 
@@ -611,13 +868,19 @@ public class IpodScreen extends Screen {
         cameFromRecent = back.cameFromRecent();
         open = back.open();
         if (back.page() == Page.TRACKS || back.page() == Page.CHAPTERS) {
-            // a library scan may have rebuilt the lists meanwhile: then look the album up again by its name
-            AlbumView again = open != null && isListed(open) ? open : open != null ? findByName(open.name()) : null;
+            // a library scan may have rebuilt the lists meanwhile: then look the album (or playlist) up again by its name
+            AlbumView again = open != null && isListed(open) ? open
+                    : back.openPlaylist() != null ? playlistViewOf(back.openPlaylist())
+                    : open != null ? findByName(open.name()) : null;
             if (again == null) {
                 open = null;
                 inNas = false;
                 cameFromRecent = false;
-                goTo(Page.MENU, 0);
+                if (back.openPlaylist() != null) {
+                    goTo(Page.PLAYLISTS, 0);
+                } else {
+                    goTo(Page.MENU, 0);
+                }
                 return;
             }
             open = again;
@@ -625,14 +888,21 @@ public class IpodScreen extends Screen {
         goTo(back.page(), back.selected());
     }
 
-    // whether this album, book or show is still one of the current lists' (and not left over from an older scan)
+    // whether this album, book, show or playlist is still one of the current lists' (and not left over from an older
+    // scan)
     private boolean isListed(AlbumView view) {
         for (List<AlbumView> list : List.of(albums, nas, books, podcasts, nasBooks, nasPodcasts)) {
             for (AlbumView shown : list) {
                 if (shown == view) return true;
             }
         }
-        return false;
+        return playlistNameOf(view) != null;
+    }
+
+    @Nullable
+    private AlbumView playlistViewOf(String name) {
+        PlaylistRow row = playlistRow(name);
+        return row == null ? null : row.view();
     }
 
 
@@ -714,13 +984,16 @@ public class IpodScreen extends Screen {
         boolean changed = !latest.sameContentAs(shown);
         shown = latest;
         if (!changed) return;
+        if (page == Page.ACTIONS || page == Page.NAME) back(); // its rows may point at rows that moved
 
         Component openName = open != null ? open.name() : null;
         Component playedName = playedAlbum != null ? playedAlbum.name() : null;
+        String openList = playlistNameOf(open); // a playlist is found again by its name, never as an album
+        String playedList = playlistNameOf(playedAlbum);
         buildLists(latest);
-        playedAlbum = playedName == null ? null : findByName(playedName);
+        playedAlbum = playedName == null ? null : playedList != null ? playlistViewOf(playedList) : findByName(playedName);
         if (page == Page.TRACKS || page == Page.CHAPTERS) {
-            AlbumView again = openName == null ? null : findByName(openName);
+            AlbumView again = openName == null ? null : openList != null ? playlistViewOf(openList) : findByName(openName);
             if (again != null) {
                 open = again;
             } else {
@@ -728,7 +1001,7 @@ public class IpodScreen extends Screen {
                 inNas = false;
                 cameFromSearch = false;
                 cameFromRecent =false;
-                goTo(Page.MENU, 0);
+                goTo(openList != null ? Page.PLAYLISTS : Page.MENU, 0);
             }
         }
         selected = Mth.clamp(selected, 0, Math.max(0, listSize() - 1));
@@ -748,6 +1021,10 @@ public class IpodScreen extends Screen {
     public void tick() {
         refreshLibrary();
         if (RecentlyPlayed.generation() != recentSeen) buildRecent(); // something new started:its album moves up
+        if (SongPlaylists.generation() != playlistsSeen) { // changed in the fullscreen view
+            if (page == Page.ACTIONS || page == Page.NAME) back(); // its rows may point at rows that moved
+            refreshPlaylists(null, null);
+        }
         // A single click on the middle button has waited long enough: no second click came, so do it now
         if (pendingActivateAt >= 0 && Util.getMillis() >= pendingActivateAt) {
             pendingActivateAt = -1;
@@ -820,14 +1097,20 @@ public class IpodScreen extends Screen {
         g.pose().scale(scale, scale, 1.0F);
         g.pose().translate(-BODY_W / 2.0F, -BODY_H / 2.0F, 0.0F);
 
-        // 1) the iPod picture
-        g.blit(SKIN, 0, 0, BODY_W, BODY_H, SRC_X, SRC_Y, SRC_W, SRC_H, TEX_SIZE, TEX_SIZE);
-        drawTinted(g, SKIN_BODY, color);
-        drawTinted(g, SKIN_WHEEL, wheelColor);
-        drawTinted(g, SKIN_BUTTON, buttonColor);
+        // 1) the iPod's 3D model; it turns into place as it arrives, and the display is drawn in the same turn, so
+        // it stays on the model's screen
+        g.pose().translate(BODY_W / 2.0F, BODY_H / 2.0F, MODEL_Z);
+        g.pose().scale(1.0F, 1.0F, scale); // the scale above left z alone; a turn needs the same scale on all axes
+        g.pose().mulPose(Axis.YP.rotationDegrees((1.0F - p) * TURN_DEGREES));
+        if (modelStack == null) modelStack = IpodModelView.stack(color, wheelColor, buttonColor);
+        IpodModelView.draw(g, modelStack, MODEL_UNIT);
+        g.pose().translate(-BODY_W / 2.0F, -BODY_H / 2.0F, DISPLAY_Z);
 
-        // 2) the contents of the display
+        // 2) the contents of the display. The model's render type switched the depth test off when it finished;
+        // the display needs it on, so the frontplate (in front) hides the wallpaper's extra edge (see drawDisplay)
+        RenderSystem.enableDepthTest();
         drawDisplay(g);
+        RenderSystem.disableDepthTest(); // back as the model left it
 
         g.pose().popPose();
 
@@ -837,31 +1120,22 @@ public class IpodScreen extends Screen {
         }
     }
 
-    // Draws one of the skin's masks over the iPod picture in a colour's dye
-    private static void drawTinted(GuiGraphics g, ResourceLocation mask, IpodColor tintColor) {
-        int tint = tintColor.tint();
-        g.setColor(((tint >> 16) & 0xFF) / 255.0F, ((tint >> 8) & 0xFF) / 255.0F, (tint & 0xFF) / 255.0F, 1.0F);
-        g.blit(mask, 0, 0, BODY_W, BODY_H, SRC_X, SRC_Y, SRC_W, SRC_H, TEX_SIZE, TEX_SIZE);
-        g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-    }
-
     private void drawDisplay(GuiGraphics g) {
         int left = DISPLAY_X + PAD;
         int right = DISPLAY_X + DISPLAY_W - PAD;
         int count = listSize();
         keepSelectionVisible();
 
-        // Your own picture over the whole screen (B22), under everything else on it
+        // Your own picture over the whole screen (B22), under everything else on it. It is drawn where the glass
+        // would be, one pixel larger all round: the frontplate in front hides that edge, and no line of the model's
+        // screen can show past the picture's edge
+        g.pose().pushPose();
+        g.pose().translate(0.0F, 0.0F, GLASS_Z - DISPLAY_Z);
         wallpaperShown = IpodSettings.wallpaper()
-                && Wallpaper.draw(g, DISPLAY_X, DISPLAY_Y, DISPLAY_W, DISPLAY_H, 0x90);
+                && Wallpaper.draw(g, DISPLAY_X - 1, DISPLAY_Y - 1, DISPLAY_W + 2, DISPLAY_H + 2, 0x90);
+        g.pose().popPose();
         if (wallpaperShown) {
-            // the screen's corners are rounded in the artwork: one artwork pixel of the frame at each corner
-            int frame = 0xFF131316;
-            int r = DISPLAY_X + DISPLAY_W, b = DISPLAY_Y + DISPLAY_H;
-            g.fill(DISPLAY_X, DISPLAY_Y, DISPLAY_X + PX, DISPLAY_Y + PX, frame);
-            g.fill(r - PX, DISPLAY_Y, r, DISPLAY_Y + PX, frame);
-            g.fill(DISPLAY_X, b - PX, DISPLAY_X + PX, b, frame);
-            g.fill(r - PX, b - PX, r, b, frame);
+            int r = DISPLAY_X + DISPLAY_W;
             // the picture goes on behind the header; a thin line in the iPod's colour marks where the header ends
             g.fill(DISPLAY_X, LIST_Y - 1, r, LIST_Y, IpodFullscreenScreen.readableAccent(color.tint()));
         }
@@ -877,6 +1151,12 @@ public class IpodScreen extends Screen {
             case SETTINGS -> Component.translatable("screen.icraft_music.ipod.settings");
             case CONFIRM_RESET -> Component.translatable("screen.icraft_music.ipod.reset_title");
             case RECENT -> Component.translatable("screen.icraft_music.ipod.recent");
+            case PLAYLISTS -> Component.translatable("screen.icraft_music.ipod.playlists");
+            case ACTIONS -> actionsTitle;
+            // "Name: _" until something is typed, then the name with a blinking cursor, like the search
+            case NAME -> Component.literal((nameText.isEmpty()
+                    ? Component.translatable("screen.icraft_music.ipod.playlist.name").getString() + " " : nameText)
+                    + ((Util.getMillis() / 500) % 2 == 0 ? "_" : " "));
             case SEARCH -> Component.literal(searchQuery.isEmpty() ? Component.translatable("screen.icraft_music.ipod.search").getString()
                     : searchQuery + ((Util.getMillis() / 500) % 2 == 0 ? "_" : " "));
             case TRACKS, CHAPTERS -> {
@@ -888,15 +1168,16 @@ public class IpodScreen extends Screen {
         String muted = mutedText();
         int iconX = searchIconX();
         int titleRoom = iconX - 3 - left;
-        String shownTitle = page == Page.SEARCH && !searchQuery.isEmpty()
-                ? this.font.plainSubstrByWidth(title.getString(), titleRoom, true) // the end of a long query
+        if (Util.getMillis() < flashUntil) title = flashText; // "Added to ..." for a moment
+        String shownTitle = (page == Page.SEARCH && !searchQuery.isEmpty() || page == Page.NAME) && Util.getMillis() >= flashUntil
+                ? this.font.plainSubstrByWidth(title.getString(), titleRoom, true) // the end of a long query or name
                 : fit(title.getString(), titleRoom);
         if (!muted.isEmpty()) {
             g.drawString(this.font, muted, right - 8 - this.font.width(muted), DISPLAY_Y + (HEADER_H - 8) / 2, headerText, wallpaperShown);
         }
         g.drawString(this.font, shownTitle, left, DISPLAY_Y + (HEADER_H - 8) / 2, headerText, wallpaperShown);
         if (LibraryCache.get().scanning() && page != Page.TRACKS && page != Page.CHAPTERS && page != Page.SETTINGS
-                && page != Page.CONFIRM_RESET) {
+                && page != Page.CONFIRM_RESET && page != Page.ACTIONS && page != Page.NAME) {
             // a library scan is running: animated dots after the title
             String dots = ".".repeat(1 + (int) ((Util.getMillis() / 400) % 3));
             g.drawString(this.font, dots, left + this.font.width(shownTitle) + 2, DISPLAY_Y + (HEADER_H - 8) / 2, headerText, wallpaperShown);
@@ -911,6 +1192,8 @@ public class IpodScreen extends Screen {
                             ? (searchQuery.isEmpty() ? "screen.icraft_music.ipod.search_hint" : "screen.icraft_music.ipod.no_results")
                             : LibraryCache.get().scanning() ? "screen.icraft_music.ipod.scanning"
                             : page == Page.RECENT ? "screen.icraft_music.ipod.no_recent"
+                            : page == Page.PLAYLISTS ? "screen.icraft_music.ipod.no_playlists"
+                            : page == Page.TRACKS && playlistNameOf(open) != null ? "screen.icraft_music.ipod.playlist_empty"
                             : page == Page.ALBUMS && albumSection == AlbumSection.NAS ? "screen.icraft_music.ipod.no_nas"
                             : page != Page.BOOKS ? "screen.icraft_music.ipod.empty"
                             : isPodcastSection() ? "screen.icraft_music.ipod.no_podcasts"
@@ -933,8 +1216,9 @@ public class IpodScreen extends Screen {
             int right2 = right; // where the name has to end
             Component name;
             switch (page) {
-                case ALBUMS, BOOKS -> {
-                    AlbumView album = (page == Page.ALBUMS ? shownAlbums() : shownBooks()).get(index);
+                case ALBUMS, BOOKS, PLAYLISTS -> {
+                    AlbumView album = page == Page.ALBUMS ? shownAlbums().get(index)
+                            : page == Page.BOOKS ? shownBooks().get(index) : playlistRows.get(index).view();
                     drawCover(g, album, left, rowY + 1);
                     textX = left + THUMB + 3;
                     name = album.name();
@@ -977,6 +1261,8 @@ public class IpodScreen extends Screen {
                     right2 =right - tagW - 3;
                 }
                 case SETTINGS -> name = settingRow(index);
+                case ACTIONS -> name = actions.get(index).label();
+                case NAME -> name = nameError != null ? nameError : nameButton;
                 case CONFIRM_RESET -> name = Component.translatable(index == CONFIRM_CANCEL
                         ? "screen.icraft_music.ipod.reset_cancel" : "screen.icraft_music.ipod.reset_do");
                 case SEARCH -> {
@@ -1094,7 +1380,7 @@ public class IpodScreen extends Screen {
         }
     }
 
-    // The header's text colour: the artwork's dark blue, or white (drawn with a shadow) over a wallpaper
+    // The header's text colour: the screen's dark blue, or white (drawn with a shadow) over a wallpaper
     private int headerTextColor() {
         return wallpaperShown ? 0xFFFFFFFF : 0xFF0A2A66;
     }
@@ -1116,6 +1402,9 @@ public class IpodScreen extends Screen {
             case CONFIRM_RESET -> 2;
             case SEARCH -> results.size();
             case RECENT -> recentRows.size();
+            case PLAYLISTS -> playlistRows.size();
+            case ACTIONS -> actions.size();
+            case NAME -> 1;
             case ALBUMS -> shownAlbums().size();
             case BOOKS -> shownBooks().size();
             case TRACKS, CHAPTERS -> {
@@ -1131,6 +1420,7 @@ public class IpodScreen extends Screen {
             case MENU_NAS -> "screen.icraft_music.ipod.nas";
             case MENU_MANUAL -> "screen.icraft_music.ipod.manual";
             case MENU_RECENT -> "screen.icraft_music.ipod.recent";
+            case MENU_PLAYLISTS -> "screen.icraft_music.ipod.playlists";
             case NAS_MUSIC -> "screen.icraft_music.ipod.music";
             case NAS_BOOKS -> "screen.icraft_music.ipod.audiobooks";
             case NAS_PODCASTS -> "screen.icraft_music.ipod.podcasts";
@@ -1231,6 +1521,7 @@ public class IpodScreen extends Screen {
                         yield Page.BOOKS;
                     }
                     case MENU_RECENT -> Page.RECENT;
+                    case MENU_PLAYLISTS -> Page.PLAYLISTS;
                     default -> Page.SETTINGS;
                 }, 0);
             }
@@ -1243,6 +1534,18 @@ public class IpodScreen extends Screen {
                 openedIndex = selected;
                 open = shownBooks().get(selected);
                 goTo(Page.CHAPTERS, open.startRow());
+            }
+            case PLAYLISTS -> { // open the playlist like an album
+                openedIndex = selected;
+                cameFromRecent = false;
+                cameFromSearch = false;
+                open = playlistRows.get(selected).view();
+                goTo(Page.TRACKS, 0);
+            }
+            case ACTIONS -> actions.get(selected).run().run();
+            case NAME -> {
+                Component refused = nameDone.apply(nameText);
+                if (refused != null) nameError = refused;
             }
             case TRACKS, CHAPTERS -> playFromOpen();
             case SEARCH -> {
@@ -1329,6 +1632,187 @@ public class IpodScreen extends Screen {
         IpodPlayer.playQueue(actions, selected, page == Page.CHAPTERS);
     }
 
+    // =====================================================================
+    // Playlists (B31): the right-click menu and the name page
+    // =====================================================================
+
+    // A right-click on a row: a song (in an album or a search result) can go into a playlist; a playlist can be
+    // renamed or deleted; a song inside a playlist can be moved or removed. Anything else has no menu.
+    private void rightClick(int index) {
+        selected = index;
+        switch (page) {
+            case TRACKS -> {
+                assert open != null;
+                Track track = open.tracks().get(index);
+                String list = playlistNameOf(open);
+                if (list != null) {
+                    songInPlaylistActions(list, index);
+                } else if (open.icon() == null && track.item() != null) { // a song (discs have no file)
+                    addToPlaylistActions(track);
+                }
+            }
+            case SEARCH -> {
+                SearchEntry entry = results.get(index);
+                if (!entry.chapters() && entry.row() >= 0) {
+                    Track track = entry.view().tracks().get(entry.row());
+                    if (track.item() != null) addToPlaylistActions(track); // songs only, never discs or chapters
+                }
+            }
+            case PLAYLISTS -> playlistActions(playlistRows.get(index).name());
+            default -> { } // no menu on the other pages
+        }
+    }
+
+    // Shows the ACTIONS page. Opened from a list it remembers that list for the way back; opened from ACTIONS or
+    // NAME (one menu leading to another) it keeps the way back it already has.
+    private void showActions(Component title, List<Action> rows) {
+        if (page != Page.ACTIONS && page != Page.NAME) {
+            backPage = page;
+            backSelected = selected;
+            backScroll = scroll;
+        }
+        actionsTitle = title;
+        actions = List.copyOf(rows);
+        goTo(Page.ACTIONS, 0);
+    }
+
+    // Leaves ACTIONS or NAME: back to the list they were opened from, as it was
+    private void back() {
+        goTo(backPage, backSelected);
+        scroll = backScroll;
+    }
+
+    // Shows a short message in the header for a moment
+    private void flash(Component text) {
+        flashText = text;
+        flashUntil = Util.getMillis() + FLASH_MS;
+    }
+
+    // The NAME page: 'start' is the name already in the box (renaming), 'button' the row's text, 'done' what
+    // happens with the name (null = it worked and it has moved on, else the reason why not)
+    private void askName(String start, Component button, Function<String, Component> done) {
+        if (page != Page.ACTIONS && page != Page.NAME) {
+            backPage = page;
+            backSelected = selected;
+            backScroll = scroll;
+        }
+        nameText = start;
+        nameButton = button;
+        nameError = null;
+        nameDone = done;
+        goTo(Page.NAME, 0);
+    }
+
+    // The checks every name goes through. 'keep' is the playlist being renamed (it may keep its own name).
+    @Nullable
+    private static Component nameProblem(String name, @Nullable String keep) {
+        String clean = SongPlaylists.cleanName(name);
+        if (clean == null) return Component.translatable("screen.icraft_music.ipod.playlist.name_empty");
+        if (!clean.equalsIgnoreCase(keep) && SongPlaylists.exists(clean)) {
+            return Component.translatable("screen.icraft_music.ipod.playlist.name_taken");
+        }
+        return null;
+    }
+
+    // "New playlist..." and one "Add to <name>" row per playlist, for a song
+    private void addToPlaylistActions(Track song) {
+        assert song.item() != null;
+        Path file = song.item().file();
+        List<Action> rows = new ArrayList<>();
+        rows.add(new Action(Component.translatable("screen.icraft_music.ipod.playlist.new"),
+                () -> askName("", Component.translatable("screen.icraft_music.ipod.playlist.create"), name -> {
+                    Component problem = nameProblem(name, null);
+                    if (problem != null) return problem;
+                    if (!SongPlaylists.create(name)) return Component.translatable("screen.icraft_music.ipod.playlist.too_many");
+                    Component result = addSong(SongPlaylists.cleanName(name), file);
+                    back();
+                    flash(result);
+                    return null;
+                })));
+        for (PlaylistRow playlist : playlistRows) {
+            rows.add(new Action(Component.translatable("screen.icraft_music.ipod.playlist.add_to", playlist.name()), () -> {
+                Component result = addSong(playlist.name(), file);
+                back();
+                flash(result);
+            }));
+        }
+        showActions(song.name(), rows);
+    }
+
+    // Adds a song to a playlist and says what happened ("Added to ...", "Already in ...", "... is full")
+    private Component addSong(String playlist, Path file) {
+        SongPlaylists.AddResult result = SongPlaylists.add(playlist, file);
+        refreshPlaylists(null, null);
+        return Component.translatable(switch (result) {
+            case ADDED -> "screen.icraft_music.ipod.playlist.added";
+            case ALREADY_IN -> "screen.icraft_music.ipod.playlist.already_in";
+            case FULL -> "screen.icraft_music.ipod.playlist.full";
+            case NOT_FOUND -> "screen.icraft_music.ipod.playlist.gone";
+        }, playlist);
+    }
+
+    // Rename and Delete, for a playlist on the PLAYLISTS page
+    private void playlistActions(String playlist) {
+        List<Action> rows = new ArrayList<>();
+        rows.add(new Action(Component.translatable("screen.icraft_music.ipod.playlist.rename"),
+                () -> askName(playlist, Component.translatable("screen.icraft_music.ipod.playlist.save"), name -> {
+                    Component problem = nameProblem(name, playlist);
+                    if (problem != null) return problem;
+                    String clean = SongPlaylists.cleanName(name);
+                    if (!SongPlaylists.rename(playlist, clean)) return Component.translatable("screen.icraft_music.ipod.playlist.gone", playlist);
+                    refreshPlaylists(playlist, clean);
+                    back();
+                    selected = Math.max(0, playlistIndex(clean)); // the list keeps its place, but stay on it anyway
+                    return null;
+                })));
+        rows.add(new Action(Component.translatable("screen.icraft_music.ipod.playlist.delete"), () -> {
+            // ask first, with Cancel as the first row, like the settings' Reset
+            List<Action> confirm = List.of(
+                    new Action(Component.translatable("screen.icraft_music.ipod.reset_cancel"), this::back),
+                    new Action(Component.translatable("screen.icraft_music.ipod.playlist.delete_confirm", playlist), () -> {
+                        SongPlaylists.delete(playlist);
+                        refreshPlaylists(null, null);
+                        back();
+                        flash(Component.translatable("screen.icraft_music.ipod.playlist.deleted", playlist));
+                    }));
+            showActions(Component.literal(playlist), confirm);
+        }));
+        showActions(Component.literal(playlist), rows);
+    }
+
+    // Move up, Move down, Remove and Add to another playlist, for a song inside a playlist ('row' is the shown row)
+    private void songInPlaylistActions(String playlist, int row) {
+        PlaylistRow list = playlistRow(playlist);
+        if (list == null || row < 0 || row >= list.size()) return;
+        Track song = list.view().tracks().get(row);
+        int stored = list.stored().get(row);
+        List<Action> rows = new ArrayList<>();
+        if (row > 0) {
+            rows.add(new Action(Component.translatable("screen.icraft_music.ipod.playlist.move_up"), () -> {
+                SongPlaylists.swap(playlist, stored, list.stored().get(row - 1)); // with the song shown above it
+                refreshPlaylists(null, null);
+                backSelected = row - 1; // the highlight goes with the song
+                back();
+            }));
+        }
+        if (row < list.size() - 1) {
+            rows.add(new Action(Component.translatable("screen.icraft_music.ipod.playlist.move_down"), () -> {
+                SongPlaylists.swap(playlist, stored, list.stored().get(row + 1));
+                refreshPlaylists(null, null);
+                backSelected = row + 1;
+                back();
+            }));
+        }
+        rows.add(new Action(Component.translatable("screen.icraft_music.ipod.playlist.remove"), () -> {
+            SongPlaylists.remove(playlist, stored);
+            refreshPlaylists(null, null);
+            back(); // keepSelectionVisible keeps the highlight inside the shorter list
+        }));
+        rows.add(new Action(Component.translatable("screen.icraft_music.ipod.playlist.add_other"),
+                () -> addToPlaylistActions(song)));
+        showActions(song.name(), rows);
+    }
+
     // The Menu button: one level up. The row we came from stays highlighted.
     private void menu() {
         switch (page) {
@@ -1343,10 +1827,14 @@ public class IpodScreen extends Screen {
                         if (recentRows.get(i).view() == open) back = i;
                     }
                     goTo(Page.RECENT, back);
+                } else if (playlistNameOf(open) != null) { // back to the playlists, on this one
+                    goTo(Page.PLAYLISTS, Math.max(0, playlistIndex(playlistNameOf(open))));
                 } else {
                     goTo(page == Page.TRACKS ? Page.ALBUMS : Page.BOOKS, openedIndex);
                 }
             }
+            case PLAYLISTS -> goTo(Page.MENU, menuRowOf(MENU_PLAYLISTS));
+            case ACTIONS, NAME -> back(); // the Menu button cancels
             case SEARCH -> closeSearch();
             case RECENT -> goTo(Page.MENU, menuRowOf(MENU_RECENT));
             case ALBUMS -> {
@@ -1401,6 +1889,19 @@ public class IpodScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && settled()) {
+            // a right-click on a row opens its menu (B31: add to a playlist, edit a playlist)
+            double x = localX(mouseX);
+            double y = localY(mouseY);
+            if (x >= DISPLAY_X && x < DISPLAY_X + DISPLAY_W && y >= LIST_Y && y < LIST_Y + ROWS * ROW_H) {
+                int index = scroll + (int) ((y - LIST_Y) / ROW_H);
+                if (index < listSize()) {
+                    pendingActivateAt = -1;
+                    rightClick(index);
+                }
+                return true;
+            }
+        }
         if (button != 0 || !settled()) {
             return super.mouseClicked(mouseX, mouseY, button);
         }
@@ -1527,6 +2028,9 @@ public class IpodScreen extends Screen {
                 if (page == Page.SEARCH && !searchQuery.isEmpty()) { // delete a letter; with nothing typed it goes back
                     searchQuery = searchQuery.substring(0, searchQuery.length() - 1);
                     searchChanged();
+                } else if (page == Page.NAME && !nameText.isEmpty()) { // the same while typing a playlist's name
+                    nameText = nameText.substring(0, nameText.length() - 1);
+                    nameError = null;
                 } else if (fresh) {
                     menu();
                 }
@@ -1544,9 +2048,15 @@ public class IpodScreen extends Screen {
         return super.keyReleased(keyCode, scanCode, modifiers);
     }
 
-    // Typing on the search page
+    // Typing on the search page, and a playlist's name on the NAME page
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
+        if (settled() && page == Page.NAME && codePoint >= ' ' && codePoint != 127
+                && nameText.length() < SongPlaylists.MAX_NAME_LENGTH) {
+            nameText += codePoint;
+            nameError = null;
+            return true;
+        }
         if (settled() && page == Page.SEARCH && codePoint >= ' ' && codePoint != 127
                 && searchQuery.length() < SEARCH_MAX_LENGTH) {
             searchQuery += codePoint;

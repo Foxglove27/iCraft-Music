@@ -1,6 +1,8 @@
 package net.foxglove.icraft.client.screen.manual;
 
+import net.foxglove.icraft.client.screen.IpodModelView;
 import net.foxglove.icraft.iCraft;
+import net.foxglove.icraft.item.IpodColor;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -175,12 +177,13 @@ public sealed interface ManualBlock {
         }
     }
 
-    /** The iPod itself (its GUI skin, scaled down) next to what each part of the click wheel does. */
+    /** The iPod itself (its 3D model, all black so its outline shows on the light page) next to what each part of the click wheel does. */
     final class Wheel extends Picture {
-        // the iPod inside the 1280 x 1280 skin (see IpodScreen)
-        private static final ResourceLocation SKIN = ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "textures/gui/ipod_gui.png");
-        private static final int U = 288, V = 144, UW = 704, VH = 1024, TEX = 1280;
-        private static final int H = 96, W = H * UW / VH;
+        // the picture's size; the model's body (8 x 12 units) fills it but for a small margin, as the iPod screen does
+        private static final int H = 96, W = 66;
+        private static final float UNIT = H * 60.0F / 64.0F / 12.0F; // GUI pixels per model unit
+        @Nullable
+        private ItemStack ipod; // a black iPod with a black wheel and button, made on first draw (the items are registered by then)
 
         Wheel(String captionKey) {
             super(captionKey, W, H);
@@ -188,7 +191,11 @@ public sealed interface ManualBlock {
 
         @Override
         void drawPicture(GuiGraphics g, int x, int y, int mouseX, int mouseY, Hover hover) {
-            g.blit(SKIN, x, y, W, H, U, V, UW, VH, TEX, TEX);
+            if (ipod == null) ipod = IpodModelView.stack(IpodColor.BLACK, IpodColor.BLACK, IpodColor.BLACK);
+            g.pose().pushPose();
+            g.pose().translate(x + W / 2.0F, y + H / 2.0F, 50.0F); // in front of the page behind it
+            IpodModelView.draw(g, ipod, UNIT);
+            g.pose().popPose();
         }
     }
 

@@ -6,6 +6,7 @@ import net.foxglove.icraft.client.IpodPlayer;
 import net.foxglove.icraft.client.IpodSettings;
 import net.foxglove.icraft.client.IpodVolume;
 import net.foxglove.icraft.client.audio.CoverArt;
+import net.foxglove.icraft.client.audio.SongPlaylists;
 import net.foxglove.icraft.client.audio.Wallpaper;
 import net.foxglove.icraft.client.computer.ComputerCovers;
 import net.foxglove.icraft.client.computer.ComputerRemote;
@@ -28,8 +29,10 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 
 /**
  * The fullscreen view of the iPod (B23): a big cover, the title and album, a time bar, large shuffle / previous /
@@ -50,6 +53,9 @@ public class IpodFullscreenScreen extends Screen {
     private static final int RECENT_ROWS = 6;        // Recently played rows shown at once, each PICK_H tall
     private static final int PLAYLIST_ROWS = 12;     // the computer app's playlists shown at once (the rest scroll)
     private static final int CORNER_ROWS = 6;        // Radio and Computer rows shown at once, each PICK_H tall
+    private static final int MENU_ROWS = 8;          // rows of the right-click menu shown at once (the rest scroll)
+    private static final int MENU_W = 150;           // width of the right-click menu
+    private static final long MESSAGE_MS = 1500;     // how long "Added to ..." stays
 
     // Holding previous / next skips within the song, a quick click changes track (like the click wheel)
     private enum Hold { NONE, PREVIOUS, NEXT }
@@ -59,6 +65,9 @@ public class IpodFullscreenScreen extends Screen {
 
     private final IpodScreen parent;
     private final int accent;   // the iPod's colour, made brighter if it would vanish on the dark background
+    // a playlist row under the mouse: grey like the iPod screen's highlight, so the white text stays readable on
+    // every iPod colour (the accent is white on a white iPod)
+    private static final int HOVER = 0xEE3A3A3A;
 
     // where things are, worked out in init() from the window size (so it follows GUI scale and resizing)
     private int coverSize, coverX, coverY;
@@ -93,6 +102,30 @@ public class IpodFullscreenScreen extends Screen {
     private boolean radioOpen, computerOpen;
     private int radioScroll, computerScroll;
     private List<RadioStation> stations = List.of(); // read from the iPod screen when the Radio panel opens
+
+    // ---- the player's own playlists (B31; "own", because the computer app's playlists are "playlists"): always shown
+    // on the left, centred; above the app's playlists, with a line between them, when those show too ----
+    private int ownScroll;
+
+    // ---- a playlist's songs (B31), shown in the search results' place; null = not shown ----
+    @Nullable
+    private String songsOf;
+    private int songsScroll;
+
+    // ---- the right-click menu (B31): on a song in the search results or in a playlist's songs (put it into a
+    // playlist, move, remove) and on one of My playlists (show songs, rename, delete) ----
+    private record MenuRow(Component label, Runnable run) {}
+    @Nullable
+    private List<MenuRow> menuRows; // null = the menu is closed
+    private int menuX, menuY, menuScroll;
+    @Nullable
+    private EditBox nameBox; // after "New playlist..." or "Rename": the box the name is typed into, in the menu's place
+    @Nullable
+    private Function<String, IpodScreen.NameResult> nameDone; // what Enter in the name box does with the name
+    @Nullable
+    private Component nameError; // why the name was refused, under the box
+    private Component menuMessage = Component.empty(); // "Added to ..." where the menu was, for a moment
+    private long messageUntil;
 
     // ---- hold to skip ----
     private Hold hold = Hold.NONE;
@@ -158,6 +191,7 @@ public class IpodFullscreenScreen extends Screen {
         computerX = this.width - computerW - 6;
         radioW = this.font.width(radioLabel()) + 10;
         radioX = computerX - radioW - 4;
+        closeMenu(); // it was placed for the old window size
 
         // the search box in the top left corner. init() runs again on a resize and throws the old widgets away,
         // so the typed text is carried over into the new box.
@@ -245,11 +279,14 @@ public class IpodFullscreenScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         drawPlaylists(g, mouseX, mouseY);
+        drawOwn(g, mouseX, mouseY);
         drawResults(g, mouseX, mouseY);
+        drawSongs(g, mouseX, mouseY);
         drawPicker(g, mouseX, mouseY);
         drawRecent(g, mouseX, mouseY);
         drawRadio(g, mouseX, mouseY);
         drawComputer(g, mouseX, mouseY);
+        drawMenu(g, mouseX, mouseY, partialTick); // the right-click menu lies on top of the results
         g.pose().popPose();
 
         drawButtonTooltip(g, mouseX, mouseY);
@@ -670,8 +707,9 @@ public class IpodFullscreenScreen extends Screen {
     }
 
     private boolean overPanel(double mouseX, double mouseY) {
-        return overResults(mouseX, mouseY) || overPicker(mouseX, mouseY) || overRecent(mouseX, mouseY)
-                || overPlaylists(mouseX, mouseY) || overRadio(mouseX, mouseY) || overComputer(mouseX, mouseY);
+        return overResults(mouseX, mouseY) || overSongs(mouseX, mouseY) || overPicker(mouseX, mouseY) || overRecent(mouseX, mouseY)
+                || overPlaylists(mouseX, mouseY) || overRadio(mouseX, mouseY) || overComputer(mouseX, mouseY)
+                || overOwn(mouseX, mouseY) || overMenu(mouseX, mouseY);
     }
 
     // ---- Radio and Computer (B20, B21): two buttons in the bottom right corner, their lists open upwards ----
@@ -844,18 +882,391 @@ public class IpodFullscreenScreen extends Screen {
         return computerOpen && overCornerPanel(mouseX, mouseY, computerRows(), noComputerText());
     }
 
+    // -- My playlists (B31): a list on the left, centred, like the app's playlists below it. The rows come from the
+    // iPod screen behind this one. Hidden while the search results show (they would overlap in a small window). --
+
+    private List<IpodScreen.PlaylistRow> ownRows() {
+        return parent.playlistList();
+    }
+
+    private boolean ownShown() {
+        return !leftPanelShown();
+    }
+
+    // the search results or a playlist's songs show below the search box: the lists on the left make room
+    private boolean leftPanelShown() {
+        return resultsShown() || songsShown();
+    }
+
+    private List<FormattedCharSequence> noOwnLines() {
+        return this.font.split(Component.translatable("screen.icraft_music.ipod.no_playlists"), playlistsW - 6);
+    }
+
+    // the room the list may use: below the search box, and above the app's playlists when they show
+    private int ownRoomTop() {
+        return 3 + BAR_H + 6;
+    }
+
+    private int ownRoomBottom() {
+        boolean appList = !shownPlaylists().isEmpty() || playlistHintShown();
+        return appList ? playlistsY() - 5 : this.height - 3;
+    }
+
+    // up to PLAYLIST_ROWS, and never more than fit into the room (a header line, the rows)
+    private int ownRowsShown() {
+        int room = Math.max(1, (ownRoomBottom() - ownRoomTop() - 14) / RESULT_H);
+        return Math.min(ownRows().size(), Math.min(PLAYLIST_ROWS, room));
+    }
+
+    // the panel: a header line, then the rows (or the "No playlists yet" text)
+    private int ownH() {
+        if (ownRows().isEmpty()) return 12 + noOwnLines().size() * 10 + 2;
+        return 12 + ownRowsShown() * RESULT_H + 2;
+    }
+
+    // centred on the screen, but kept inside its room
+    private int ownY() {
+        int y = (this.height - ownH()) / 2;
+        return Math.max(ownRoomTop(), Math.min(y, ownRoomBottom() - ownH()));
+    }
+
+    private void drawOwn(GuiGraphics g, int mouseX, int mouseY) {
+        if (!ownShown()) return;
+        List<IpodScreen.PlaylistRow> rows = ownRows();
+        int x = playlistsX, y = ownY(), w = playlistsW;
+        g.fill(x, y, x + w, y + ownH(), 0xC0202024);
+        g.drawString(this.font, fit(Component.translatable("screen.icraft_music.fullscreen.own_playlists").getString(), w - 6),
+                x + 3, y + 2, 0xFF888888, false);
+        if (rows.isEmpty()) {
+            int lineY = y + 13;
+            for (FormattedCharSequence line : noOwnLines()) {
+                g.drawString(this.font, line, x + 3, lineY, 0xFFAAAAAA, false);
+                lineY += 10;
+            }
+        } else {
+            int hovered = ownAt(mouseX, mouseY);
+            String playing = parent.playingPlaylist(); // the one that plays now gets a », like the app's
+            for (int row = 0; row < ownRowsShown(); row++) {
+                int index = ownScroll + row;
+                if (index >= rows.size()) break;
+                IpodScreen.PlaylistRow playlist = rows.get(index);
+                int rowY = y + 12 + row * RESULT_H;
+                if (index == hovered) g.fill(x + 1, rowY, x + w - 1, rowY + RESULT_H, HOVER);
+                // the number of songs on the right, the name in the room that is left
+                String count = String.valueOf(playlist.size());
+                int countW = this.font.width(count);
+                g.drawString(this.font, count, x + w - 3 - countW, rowY + 2, index == hovered ? 0xFFFFFFFF : 0xFF888888, false);
+                String name = playlist.name().equalsIgnoreCase(playing) ? "\u00BB " + playlist.name() : playlist.name();
+                g.drawString(this.font, fit(name, w - 9 - countW), x + 3, rowY + 2, 0xFFFFFFFF, false);
+            }
+        }
+        // the app's playlists below: a line in the iPod's colour between the two lists
+        if (!shownPlaylists().isEmpty() || playlistHintShown()) {
+            int lineY = (y + ownH() + playlistsY()) / 2;
+            g.fill(x, lineY, x + w, lineY + 1, accent);
+        }
+    }
+
+    // the playlist under the mouse, or -1
+    private int ownAt(double mouseX, double mouseY) {
+        List<IpodScreen.PlaylistRow> rows = ownRows();
+        if (!ownShown() || rows.isEmpty()) return -1;
+        int y = ownY() + 12;
+        if (mouseX < playlistsX || mouseX >= playlistsX + playlistsW || mouseY < y || mouseY >= y + ownRowsShown() * RESULT_H) return -1;
+        int index = ownScroll + (int) ((mouseY - y) / RESULT_H);
+        return index < rows.size() ? index : -1;
+    }
+
+    private boolean overOwn(double mouseX, double mouseY) {
+        return ownShown() && mouseX >= playlistsX && mouseX < playlistsX + playlistsW
+                && mouseY >= ownY() && mouseY < ownY() + ownH();
+    }
+
+    // ---- a playlist's songs (B31): opened with "Show songs" on one of My playlists, in the search results' place.
+    // A click plays the playlist from that song, a right-click opens the song's menu, the header (or Esc) closes it. ----
+
+    @Nullable
+    private IpodScreen.PlaylistRow songsList() {
+        if (songsOf == null) return null;
+        for (IpodScreen.PlaylistRow row : ownRows()) {
+            if (row.name().equalsIgnoreCase(songsOf)) return row;
+        }
+        return null;
+    }
+
+    private boolean songsShown() {
+        return !resultsShown() && songsList() != null;
+    }
+
+    private void showSongs(String playlist) {
+        songsOf = playlist;
+        songsScroll = 0;
+    }
+
+    private int songRowsShown(IpodScreen.PlaylistRow list) {
+        return Math.max(1, Math.min(RESULT_ROWS, list.size()));
+    }
+
+    // a header line (the playlist's name, a click closes the list), then the songs
+    private int songsH(IpodScreen.PlaylistRow list) {
+        return 12 + songRowsShown(list) * RESULT_H + 2;
+    }
+
+    private void drawSongs(GuiGraphics g, int mouseX, int mouseY) {
+        IpodScreen.PlaylistRow list = songsShown() ? songsList() : null;
+        if (list == null) return;
+        int x = resultsX(), y = resultsY(), w = resultsW();
+        g.fill(x, y, x + w, y + songsH(list), 0xF0202024);
+        int headColor = onSongsHeader(mouseX, mouseY) ? 0xFFFFFFFF : 0xFF888888;
+        g.drawString(this.font, fit("\u2039 " + list.name(), w - 6), x + 3, y + 2, headColor, false);
+        if (list.size() == 0) {
+            g.drawString(this.font, Component.translatable("screen.icraft_music.ipod.playlist_empty"), x + 3, y + 14, 0xFFAAAAAA, false);
+            return;
+        }
+        int hovered = songAt(mouseX, mouseY);
+        for (int row = 0; row < songRowsShown(list); row++) {
+            int index = songsScroll + row;
+            if (index >= list.size()) break;
+            int rowY = y + 12 + row * RESULT_H;
+            if (index == hovered) g.fill(x + 1, rowY, x + w - 1, rowY + RESULT_H, HOVER);
+            // the song's album on the right (at most a third of the row), the name in the room that is left
+            String album = fit(list.songAlbum(index).getString(), w / 3);
+            int albumW = this.font.width(album);
+            g.drawString(this.font, album, x + w - 3 - albumW, rowY + 2, index == hovered ? 0xFFFFFFFF : 0xFF888888, false);
+            g.drawString(this.font, fit(list.songName(index).getString(), w - 9 - albumW), x + 3, rowY + 2, 0xFFFFFFFF, false);
+        }
+    }
+
+    // the song under the mouse (its shown row in the playlist), or -1
+    private int songAt(double mouseX, double mouseY) {
+        IpodScreen.PlaylistRow list = songsShown() ? songsList() : null;
+        if (list == null || list.size() == 0) return -1;
+        int x = resultsX(), y = resultsY() + 12;
+        if (mouseX < x || mouseX >= x + resultsW() || mouseY < y || mouseY >= y + songRowsShown(list) * RESULT_H) return -1;
+        int index = songsScroll + (int) ((mouseY - y) / RESULT_H);
+        return index < list.size() ? index : -1;
+    }
+
+    private boolean onSongsHeader(double mouseX, double mouseY) {
+        return songsShown() && mouseX >= resultsX() && mouseX < resultsX() + resultsW()
+                && mouseY >= resultsY() && mouseY < resultsY() + 12;
+    }
+
+    private boolean overSongs(double mouseX, double mouseY) {
+        IpodScreen.PlaylistRow list = songsShown() ? songsList() : null;
+        return list != null && mouseX >= resultsX() && mouseX < resultsX() + resultsW()
+                && mouseY >= resultsY() && mouseY < resultsY() + songsH(list);
+    }
+
+    // ---- the right-click menu (B31): a list of rows at the mouse; "New playlist..." and "Rename" turn it into a
+    // name box ----
+
+    private int menuW() {
+        return Math.min(MENU_W, this.width - 12);
+    }
+
+    private int menuRowCount() {
+        return menuRows == null ? 0 : menuRows.size();
+    }
+
+    private int menuRowsShown() {
+        return Math.min(MENU_ROWS, menuRowCount());
+    }
+
+    // the rows; or, while a name is typed: a "Name:" line, the box, and the reason a name was refused
+    private int menuH() {
+        if (nameBox != null) return 12 + BAR_H + 3 + (nameError != null ? 11 : 0);
+        return menuRowsShown() * RESULT_H + 2;
+    }
+
+    // opens the menu at the mouse, kept inside the window
+    private void openMenu(List<MenuRow> rows, double mouseX, double mouseY) {
+        messageUntil = 0;
+        menuX = (int) mouseX;
+        menuY = (int) mouseY;
+        setMenuRows(rows);
+    }
+
+    // shows other rows in the same menu (Delete's "Cancel / Delete", "Add to playlist...")
+    private void setMenuRows(List<MenuRow> rows) {
+        menuRows = rows;
+        nameBox = null;
+        nameDone = null;
+        nameError = null;
+        menuScroll = 0;
+        keepMenuInside();
+    }
+
+    private void keepMenuInside() {
+        menuX = Mth.clamp(menuX, 6, Math.max(6, this.width - menuW() - 6));
+        menuY = Mth.clamp(menuY, 3, Math.max(3, this.height - menuH() - 3));
+    }
+
+    private void closeMenu() {
+        menuRows = null;
+        nameBox = null;
+        nameDone = null;
+        nameError = null;
+    }
+
+    private void showMessage(Component text) {
+        menuMessage = text;
+        messageUntil = text.getString().isEmpty() ? 0 : Util.getMillis() + MESSAGE_MS;
+    }
+
+    // turns the menu into a name box; 'start' is already typed in it (Rename), 'done' runs on Enter
+    private void askName(String start, Function<String, IpodScreen.NameResult> done) {
+        nameError = null;
+        nameDone = done;
+        nameBox = new EditBox(this.font, 0, 0, menuW() - 4, BAR_H,
+                Component.translatable("screen.icraft_music.ipod.playlist.name"));
+        nameBox.setMaxLength(SongPlaylists.MAX_NAME_LENGTH);
+        nameBox.setValue(start);
+        nameBox.setResponder(text -> nameError = null);
+        nameBox.setFocused(true); // the box is not one of the screen's widgets: the keys are handed to it by hand
+        keepMenuInside();
+        nameBox.setPosition(menuX + 2, menuY + 12);
+    }
+
+    private void drawMenu(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (menuRows == null) {
+            if (Util.getMillis() < messageUntil) { // what the last choice did, where the menu was
+                int w = this.font.width(menuMessage) + 6;
+                g.fill(menuX, menuY, menuX + w, menuY + 12, 0xF0202024);
+                g.renderOutline(menuX, menuY, w, 12, accent);
+                g.drawString(this.font, menuMessage, menuX + 3, menuY + 2, 0xFFFFFFFF, false);
+            }
+            return;
+        }
+        int x = menuX, y = menuY, w = menuW();
+        g.fill(x, y, x + w, y + menuH(), 0xF0202024);
+        g.renderOutline(x, y, w, menuH(), accent);
+        if (nameBox != null) {
+            g.drawString(this.font, Component.translatable("screen.icraft_music.ipod.playlist.name"), x + 3, y + 2, 0xFFAAAAAA, false);
+            nameBox.render(g, mouseX, mouseY, partialTick);
+            if (nameError != null) {
+                g.drawString(this.font, fit(nameError.getString(), w - 6), x + 3, y + 12 + BAR_H + 2, 0xFFFF7777, false);
+            }
+            return;
+        }
+        int hovered = menuAt(mouseX, mouseY);
+        for (int row = 0; row < menuRowsShown(); row++) {
+            int index = menuScroll + row;
+            if (index >= menuRowCount()) break;
+            int rowY = y + 1 + row * RESULT_H;
+            if (index == hovered) g.fill(x + 1, rowY, x + w - 1, rowY + RESULT_H, HOVER);
+            g.drawString(this.font, fit(menuRows.get(index).label().getString(), w - 6), x + 3, rowY + 2, 0xFFFFFFFF, false);
+        }
+    }
+
+    // the menu row under the mouse, or -1 (none while a name is typed)
+    private int menuAt(double mouseX, double mouseY) {
+        if (menuRows == null || nameBox != null) return -1;
+        int y = menuY + 1;
+        if (mouseX < menuX || mouseX >= menuX + menuW() || mouseY < y || mouseY >= y + menuRowsShown() * RESULT_H) return -1;
+        int index = menuScroll + (int) ((mouseY - y) / RESULT_H);
+        return index < menuRowCount() ? index : -1;
+    }
+
+    private boolean overMenu(double mouseX, double mouseY) {
+        return menuRows != null && mouseX >= menuX && mouseX < menuX + menuW()
+                && mouseY >= menuY && mouseY < menuY + menuH();
+    }
+
+    // a row was clicked: it does its thing (which may close the menu, change its rows or open the name box)
+    private void pickMenuRow(int index) {
+        if (menuRows == null || index < 0 || index >= menuRows.size()) return;
+        menuRows.get(index).run().run();
+    }
+
+    // Enter in the name box: the name goes to what opened the box; if it is refused the box stays with the reason
+    private void submitName() {
+        if (nameBox == null || nameDone == null) return;
+        IpodScreen.NameResult result = nameDone.apply(nameBox.getValue());
+        if (!result.ok()) {
+            nameError = result.message();
+            keepMenuInside();
+            return;
+        }
+        showMessage(result.message());
+        closeMenu();
+    }
+
+    private static Component text(String key, Object... args) {
+        return Component.translatable("screen.icraft_music.ipod." + key, args);
+    }
+
+    // "New playlist..." and one "Add to <name>" per playlist, for a song
+    private List<MenuRow> addToMenu(Path song) {
+        List<MenuRow> rows = new ArrayList<>();
+        rows.add(new MenuRow(text("playlist.new"), () -> askName("", name -> parent.createPlaylistWith(song, name))));
+        for (IpodScreen.PlaylistRow playlist : ownRows()) {
+            String name = playlist.name();
+            rows.add(new MenuRow(text("playlist.add_to", name), () -> {
+                showMessage(parent.addSongTo(song, name));
+                closeMenu();
+            }));
+        }
+        return rows;
+    }
+
+    // Show songs, Rename and Delete (Cancel first), for one of My playlists
+    private List<MenuRow> ownMenu(String playlist) {
+        return List.of(
+                new MenuRow(text("playlist.show_songs"), () -> {
+                    showSongs(playlist);
+                    closeMenu();
+                }),
+                new MenuRow(text("playlist.rename"), () -> askName(playlist, name -> {
+                    IpodScreen.NameResult result = parent.renamePlaylist(playlist, name);
+                    if (result.ok() && playlist.equalsIgnoreCase(songsOf)) songsOf = SongPlaylists.cleanName(name);
+                    return result;
+                })),
+                new MenuRow(text("playlist.delete"), () -> setMenuRows(List.of(
+                        new MenuRow(text("reset_cancel"), this::closeMenu),
+                        new MenuRow(text("playlist.delete_confirm", playlist), () -> {
+                            showMessage(parent.deletePlaylist(playlist));
+                            closeMenu();
+                        })))));
+    }
+
+    // Move up, Move down, Remove and Add to playlist..., for a song in a playlist ('row' = its shown row)
+    private List<MenuRow> songMenu(IpodScreen.PlaylistRow list, int row) {
+        String playlist = list.name();
+        List<MenuRow> rows = new ArrayList<>();
+        if (row > 0) {
+            rows.add(new MenuRow(text("playlist.move_up"), () -> {
+                parent.moveSong(playlist, row, -1);
+                closeMenu();
+            }));
+        }
+        if (row < list.size() - 1) {
+            rows.add(new MenuRow(text("playlist.move_down"), () -> {
+                parent.moveSong(playlist, row, 1);
+                closeMenu();
+            }));
+        }
+        rows.add(new MenuRow(text("playlist.remove"), () -> {
+            parent.removeSong(playlist, row);
+            closeMenu();
+        }));
+        Path song = list.song(row);
+        if (song != null) rows.add(new MenuRow(text("playlist.add_other"), () -> setMenuRows(addToMenu(song))));
+        return rows;
+    }
+
     // ---- the computer app's playlists (B21): a list in the bottom left corner, only when the app offers playlists ----
 
     // the playlists to show (the app's shortcuts first, then its own): none outside Computer mode, while the search
     // results show (in a small window they would overlap), or when the app has none
     private List<Playlist> shownPlaylists() {
-        if (!IpodPlayer.isComputer() || resultsShown()) return List.of();
+        if (!IpodPlayer.isComputer() || leftPanelShown()) return List.of();
         return ComputerRemote.playlists();
     }
 
     // Spotify without a shortcut file: instead of rows, the panel says where the links go
     private boolean playlistHintShown() {
-        return IpodPlayer.isComputer() && !resultsShown() && shownPlaylists().isEmpty() && ComputerRemote.shortcutHint();
+        return IpodPlayer.isComputer() && !leftPanelShown() && shownPlaylists().isEmpty() && ComputerRemote.shortcutHint();
     }
 
     private List<FormattedCharSequence> playlistHintLines() {
@@ -904,7 +1315,7 @@ public class IpodFullscreenScreen extends Screen {
             if (index >= list.size()) break;
             Playlist playlist = list.get(index);
             int rowY = y + 12 + row * RESULT_H;
-            if (index == hovered) g.fill(x + 1, rowY, x + w - 1, rowY + RESULT_H, accent);
+            if (index == hovered) g.fill(x + 1, rowY, x + w - 1, rowY + RESULT_H, HOVER);
             boolean playing = playlist.id().equals(playlist.shortcut() ? activeShortcut : active);
             String name = playing ? "\u00BB " + playlist.name() : playlist.name();
             g.drawString(this.font, fit(name, w - 6), x + 3, rowY + 2, 0xFFFFFFFF, false);
@@ -943,6 +1354,8 @@ public class IpodFullscreenScreen extends Screen {
 
     // the search box's responder: runs at every typed or deleted letter
     private void searchChanged(String text) {
+        closeMenu(); // its song may no longer be among the results
+        if (!text.isBlank()) songsOf = null; // the results take the songs' place
         results = parent.searchFor(text);
         resultSelected = 0;
         resultScroll = 0;
@@ -1000,6 +1413,13 @@ public class IpodFullscreenScreen extends Screen {
         radioOpen = open;
         radioScroll = 0;
         if (open) stations = parent.radioStations();
+    }
+
+    // a playlist plays through the iPod screen behind this one (so the iPod is left on it, like a search result)
+    private void playOwn(int index) {
+        List<IpodScreen.PlaylistRow> rows = ownRows();
+        if (index < 0 || index >= rows.size()) return;
+        parent.playPlaylist(rows.get(index));
     }
 
     private void toggleComputer() {
@@ -1084,13 +1504,69 @@ public class IpodFullscreenScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            // a right-click opens a menu (B31): on a song in the search results (albums and chapters have none),
+            // on a song in a playlist's list, and on one of My playlists
+            if (overResults(mouseX, mouseY)) {
+                int index = resultAt(mouseX, mouseY);
+                Path song = index >= 0 ? IpodScreen.songOf(results.get(index)) : null;
+                if (song != null) {
+                    closePanels();
+                    openMenu(addToMenu(song), mouseX, mouseY);
+                }
+                return true;
+            }
+            if (overSongs(mouseX, mouseY)) {
+                int index = songAt(mouseX, mouseY);
+                IpodScreen.PlaylistRow list = songsList();
+                if (index >= 0 && list != null) {
+                    closePanels();
+                    openMenu(songMenu(list, index), mouseX, mouseY);
+                }
+                return true;
+            }
+            if (overOwn(mouseX, mouseY)) {
+                int index = ownAt(mouseX, mouseY);
+                if (index >= 0) {
+                    closePanels();
+                    openMenu(ownMenu(ownRows().get(index).name()), mouseX, mouseY);
+                }
+                return true;
+            }
+            return super.mouseClicked(mouseX, mouseY, button);
+        }
         if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
         assert search != null;
+
+        // the right-click menu lies on top of everything; a click anywhere else closes it and then does what it does
+        if (menuRows != null) {
+            if (overMenu(mouseX, mouseY)) {
+                if (nameBox != null) nameBox.mouseClicked(mouseX, mouseY, button);
+                else pickMenuRow(menuAt(mouseX, mouseY));
+                return true;
+            }
+            closeMenu();
+        }
 
         // 0) a playlist of the computer's app (left; only shown in Computer mode, never under another panel)
         int playlist = playlistAt(mouseX, mouseY);
         if (playlist >= 0) {
             ComputerRemote.playPlaylist(shownPlaylists().get(playlist));
+            return true;
+        }
+        // 0a) a playlist's songs (in the search results' place): the header closes the list, a song plays the
+        // playlist from there
+        if (overSongs(mouseX, mouseY)) {
+            closePanels();
+            IpodScreen.PlaylistRow list = songsList();
+            if (onSongsHeader(mouseX, mouseY)) songsOf = null;
+            else if (list != null && songAt(mouseX, mouseY) >= 0) parent.playPlaylistFrom(list, songAt(mouseX, mouseY));
+            return true;
+        }
+        // 0b) one of the player's own playlists (left, centred; no other panel opens there)
+        if (overOwn(mouseX, mouseY)) {
+            closePanels();
+            playOwn(ownAt(mouseX, mouseY));
             return true;
         }
 
@@ -1133,6 +1609,7 @@ public class IpodFullscreenScreen extends Screen {
             toggleComputer();
             return true;
         }
+
         if (computerOpen) {
             if (overComputer(mouseX, mouseY)) {
                 pickComputerRow(computerAt(mouseX, mouseY));
@@ -1217,6 +1694,19 @@ public class IpodFullscreenScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int step = scrollY > 0 ? -1 : 1; // the wheel turned up moves a list up
+        if (overMenu(mouseX, mouseY)) {
+            if (nameBox == null) menuScroll = Mth.clamp(menuScroll + step, 0, Math.max(0, menuRowCount() - MENU_ROWS));
+            return true;
+        }
+        if (overSongs(mouseX, mouseY)) {
+            IpodScreen.PlaylistRow list = songsList();
+            if (list != null) songsScroll = Mth.clamp(songsScroll + step, 0, Math.max(0, list.size() - RESULT_ROWS));
+            return true;
+        }
+        if (overOwn(mouseX, mouseY)) {
+            ownScroll = Mth.clamp(ownScroll + step, 0, Math.max(0, ownRows().size() - ownRowsShown()));
+            return true;
+        }
         if (overResults(mouseX, mouseY)) {
             resultScroll = Mth.clamp(resultScroll + step, 0, Math.max(0, results.size() - RESULT_ROWS));
             return true;
@@ -1247,6 +1737,17 @@ public class IpodFullscreenScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (menuRows != null) { // the right-click menu: Esc closes it; while a name is typed every key goes there
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                closeMenu();
+                return true;
+            }
+            if (nameBox != null) {
+                if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) submitName();
+                else nameBox.keyPressed(keyCode, scanCode, modifiers);
+                return true;
+            }
+        }
         if ((pickerOpen || recentOpen || radioOpen || computerOpen) && keyCode == GLFW.GLFW_KEY_ESCAPE) { // Esc closes an open panel first
             closePanels();
             return true;
@@ -1267,6 +1768,10 @@ public class IpodFullscreenScreen extends Screen {
             }
             return true;
         }
+        if (songsShown() && keyCode == GLFW.GLFW_KEY_ESCAPE) { // Esc closes a playlist's songs before the view
+            songsOf = null;
+            return true;
+        }
         switch (keyCode) {
             case GLFW.GLFW_KEY_SPACE, GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> IpodPlayer.togglePause();
             // a key held down sends keyPressed again and again ("repeat"): only the first press starts the hold
@@ -1283,6 +1788,16 @@ public class IpodFullscreenScreen extends Screen {
             }
         }
         return true;
+    }
+
+    // the name box of the right-click menu is not one of the screen's widgets, so its letters are handed over here
+    @Override
+    public boolean charTyped(char codePoint, int modifiers) {
+        if (nameBox != null) {
+            nameBox.charTyped(codePoint, modifiers);
+            return true;
+        }
+        return super.charTyped(codePoint, modifiers);
     }
 
     @Override

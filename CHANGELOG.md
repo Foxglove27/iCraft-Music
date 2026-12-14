@@ -11,6 +11,11 @@
   and centre button (stone button and white dye). The manual has a page with them.
 - Crafting a part together with a dye gives it that colour; crafting an iPod together with a part swaps it, and the
   old part comes back. Discs, link and name stay.
+- Playlists of your own songs: right-click a song on the iPod's screen (in an album or the search results) to make a
+  new playlist or add it to one. Menu > Playlists plays them like an album, also at your dock and as a shared list;
+  a right-click there renames or deletes a playlist, or moves or removes a song. The fullscreen view lists them on the
+  left ("My playlists"), and a right-click on a song in its search results adds it; a right-click on one of My
+  playlists shows its songs, renames or deletes it, and a right-click on one of its songs moves or removes it.
 
 ### Changed
 - The iPod is crafted from its six parts instead of iron, glass and redstone.
@@ -22,7 +27,11 @@
 - The iPod is now a 3D model put together from its parts (with glass over the screen), in the hand, on the ground
   and in the inventory.
 - The iPod colours are now exactly the colours of the vanilla dyes, also on the headphones and in the iPod's screen.
-  The iPod's screen shows the colours of its frontplate, click wheel and centre button, with a thinner border.
+  The iPod's screen shows the colours of its frontplate, click wheel and centre button, with a thinner border. The
+  click wheel's symbols are white on every colour except white.
+- The back of the iPod has a new logo.
+- The iPod's screen (right-click) shows the iPod's own 3D model, which turns into place as it slides in; the
+  manual's click wheel page shows it too.
 - On Windows, playlist shortcuts only open `spotify:`, `http:` and `https:` addresses; other kinds of address could
   start a program there.
 
