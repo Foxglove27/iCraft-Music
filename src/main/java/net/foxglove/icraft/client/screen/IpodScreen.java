@@ -14,6 +14,7 @@ import net.foxglove.icraft.client.audio.LocalMusic;
 import net.foxglove.icraft.client.audio.RecentlyPlayed;
 import net.foxglove.icraft.client.audio.SongPlaylists;
 import net.foxglove.icraft.client.audio.Wallpaper;
+import net.foxglove.icraft.block.DockBlockEntity;
 import net.foxglove.icraft.client.computer.ComputerRemote;
 import net.foxglove.icraft.client.computer.MediaApp;
 import net.foxglove.icraft.client.radio.RadioStation;
@@ -95,7 +96,10 @@ public class IpodScreen extends Screen {
     private static final int THUMB = 10; // size of the little album cover
 
     // The open/close animation lasts this many milliseconds
-    private static final long ANIM_MS = 280;
+    private static final long ANIM_MS = 400;
+    // A background inside the display (selected row, volume bar, empty cover) lies this far behind what is drawn on
+    // it. In the same plane the two fight over the depth while the iPod turns, and the text flickers (MV1).
+    private static final float BEHIND = -0.5F;
 
     // Two clicks on the middle button closer together than this count as a double-click
     private static final long DOUBLE_CLICK_MS = 350;
@@ -159,10 +163,10 @@ public class IpodScreen extends Screen {
     private static final int SETTING_DOWNLOADS = 6;
     private static final int SETTING_DOCK_DISPLAY = 7;
     private static final int SETTING_HEADPHONES = 8;
-    private static final int SETTING_WALLPAPER = 9;
-    private static final int SETTING_PAUSE_ON_LEAVE = 10; // leaving pauses the computer's app (B21)
-    private static final int SETTING_RESET = 11; // opens the confirmation page
-    private static final int SETTING_ROWS = 12;
+    // no Wallpaper row: the fullscreen view's picker turns it on (a picture) and off ("None")
+    private static final int SETTING_PAUSE_ON_LEAVE = 9; // leaving pauses the computer's app (B21)
+    private static final int SETTING_RESET = 10; // opens the confirmation page
+    private static final int SETTING_ROWS = 11;
     // the confirmation page for the reset: Cancel first, so a hasty click changes nothing
     private static final int CONFIRM_CANCEL = 0;
     private static final int CONFIRM_RESET_ROW = 1;
@@ -1208,7 +1212,7 @@ public class IpodScreen extends Screen {
             int rowY = LIST_Y + row * ROW_H;
             boolean isSelected = index == selected;
             if (isSelected) {
-                g.fill(DISPLAY_X + 1, rowY, DISPLAY_X + DISPLAY_W - 1, rowY + ROW_H - 1, 0xEE3A3A3A);
+                fillBehind(g, DISPLAY_X + 1, rowY, DISPLAY_X + DISPLAY_W - 1, rowY + ROW_H - 1, 0xEE3A3A3A);
             }
 
             int textX = left;
@@ -1292,7 +1296,7 @@ public class IpodScreen extends Screen {
         // Volume bar along the bottom of the display
         int barY = LIST_Y + ROWS * ROW_H + 1;
         int barW = right - left;
-        g.fill(left, barY, left + barW, barY + 2, 0x66000000);
+        fillBehind(g, left, barY, left + barW, barY + 2, 0x66000000);
         float volume = IpodVolume.shown(); // in Computer mode the app's; -1 = it cannot be set from here (grey)
         g.fill(left, barY, left + (int) (barW * Math.max(0, volume)), barY + 2, volume < 0 ? 0x66888888 : 0xFFFFFFFF);
     }
@@ -1357,6 +1361,14 @@ public class IpodScreen extends Screen {
         }
     }
 
+    // g.fill a little behind the display's plane (see BEHIND)
+    private static void fillBehind(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
+        g.pose().pushPose();
+        g.pose().translate(0.0F, 0.0F, BEHIND);
+        g.fill(x1, y1, x2, y2, color);
+        g.pose().popPose();
+    }
+
     private void drawCover(GuiGraphics g, AlbumView album, int x, int y) {
         ResourceLocation texture = album.cover() != null ? CoverArt.get(album.cover()) : null;
         if (texture != null) {
@@ -1364,7 +1376,7 @@ public class IpodScreen extends Screen {
             return;
         }
 
-        g.fill(x, y, x + IpodScreen.THUMB, y + IpodScreen.THUMB, 0xFF3A3A3A);
+        fillBehind(g, x, y, x + IpodScreen.THUMB, y + IpodScreen.THUMB, 0xFF3A3A3A);
         if (album.icon() != null) {
             float scale = IpodScreen.THUMB / 16.0F;
             g.pose().pushPose();
@@ -1442,21 +1454,18 @@ public class IpodScreen extends Screen {
                     Component.translatable("screen.icraft_music.ipod.bass." + IpodSettings.bassBoost().name().toLowerCase(Locale.ROOT)));
         }
         if (index == SETTING_STEREO || index == SETTING_GAME_MUSIC || index == SETTING_DOWNLOADS
-                || index == SETTING_DOCK_DISPLAY || index == SETTING_HEADPHONES || index == SETTING_WALLPAPER
-                || index == SETTING_PAUSE_ON_LEAVE) {
+                || index == SETTING_DOCK_DISPLAY || index == SETTING_HEADPHONES || index == SETTING_PAUSE_ON_LEAVE) {
             boolean on = index == SETTING_STEREO ? IpodSettings.stereoSpeakers()
                     : index == SETTING_PAUSE_ON_LEAVE ? IpodSettings.pauseAppOnLeave()
                     : index == SETTING_GAME_MUSIC ? IpodSettings.silenceBackgroundMusic()
                     : index == SETTING_DOWNLOADS ? IpodSettings.downloadSharedFiles()
-                    : index == SETTING_HEADPHONES ? IpodSettings.showHeadphones()
-                    : index == SETTING_WALLPAPER ? IpodSettings.wallpaper() : IpodSettings.dockDisplay();
+                    : index == SETTING_HEADPHONES ? IpodSettings.showHeadphones() : IpodSettings.dockDisplay();
             return Component.translatable("screen.icraft_music.ipod.setting",
                     Component.translatable(index == SETTING_STEREO ? "screen.icraft_music.ipod.stereo"
                             : index == SETTING_PAUSE_ON_LEAVE ? "screen.icraft_music.ipod.pause_on_leave"
                             : index == SETTING_GAME_MUSIC ? "screen.icraft_music.ipod.game_music"
                             : index == SETTING_DOWNLOADS ? "screen.icraft_music.ipod.downloads"
-                            : index == SETTING_HEADPHONES ? "screen.icraft_music.ipod.headphones"
-                            : index == SETTING_WALLPAPER ? "screen.icraft_music.ipod.wallpaper" : "screen.icraft_music.ipod.dock_display"),
+                            : index == SETTING_HEADPHONES ? "screen.icraft_music.ipod.headphones" : "screen.icraft_music.ipod.dock_display"),
                     Component.translatable(on ? "screen.icraft_music.ipod.on" : "screen.icraft_music.ipod.off"));
         }
         if (index == SETTING_RESET) return Component.translatable("screen.icraft_music.ipod.reset");
@@ -1583,8 +1592,6 @@ public class IpodScreen extends Screen {
                     IpodSettings.toggleDockDisplay();
                 } else if (selected == SETTING_HEADPHONES) {
                     IpodSettings.toggleShowHeadphones();
-                } else if (selected == SETTING_WALLPAPER) {
-                    IpodSettings.toggleWallpaper();
                 } else if (selected == SETTING_PAUSE_ON_LEAVE) {
                     IpodSettings.togglePauseAppOnLeave();
                 } else if (selected == SETTING_RESET) {
@@ -1679,6 +1686,18 @@ public class IpodScreen extends Screen {
     private void back() {
         goTo(backPage, backSelected);
         scroll = backScroll;
+    }
+
+    // Someone else's dock (TP5): its wheel does not control that dock. It still works on the player's own music while
+    // that plays; otherwise a press would wake the player's own paused song, so it only says whose iPod this is.
+    private boolean refuseControls() {
+        if (dock == null || dockOwner || IpodPlayer.isListening()
+                || ComputerRemote.isActive() && !ComputerRemote.isPaused()) return false;
+        Minecraft mc = Minecraft.getInstance();
+        String owner = mc.level != null && mc.level.getBlockEntity(dock.pos()) instanceof DockBlockEntity d
+                ? d.getOwnerName() : "?";
+        flash(Component.translatable("message.icraft_music.dock.not_yours", owner));
+        return true;
     }
 
     // Shows a short message in the header for a moment
@@ -1874,9 +1893,11 @@ public class IpodScreen extends Screen {
         return (mouseY - this.height / 2.0) / fitScale() + BODY_H / 2.0;
     }
 
-    // The iPod's body above the display (in iPod coordinates): double-clicked, it opens the fullscreen view
+    // The iPod's body above the display (in iPod coordinates): double-clicked, it opens the fullscreen view. It starts
+    // at the model's own edge, inside the two-artwork-pixel margin around it (the old flat skin reached the margin).
     private static boolean onTop(double x, double y) {
-        return x >= 0 && x < BODY_W && y >= 0 && y < DISPLAY_Y;
+        int margin = 2 * PX;
+        return x >= margin && x < BODY_W - margin && y >= margin && y < DISPLAY_Y;
     }
 
     // Opens the fullscreen view. This screen stays the parent, so Esc there comes back here without the
@@ -1956,6 +1977,7 @@ public class IpodScreen extends Screen {
             if (onMiddle) {
                 onMiddleClick();
             } else if (Math.abs(dx) > Math.abs(dy)) {
+                if (refuseControls()) return true;
                 // left / right: what happens is decided when the button is released (see mouseReleased)
                 hold = dx < 0 ? Hold.PREVIOUS : Hold.NEXT;
                 holdStart = Util.getMillis();
@@ -1964,7 +1986,7 @@ public class IpodScreen extends Screen {
             } else {
                 if (dy < 0) {
                     menu();                         // top
-                } else {
+                } else if (!refuseControls()) {
                     IpodPlayer.togglePause();       // bottom
                 }
             }

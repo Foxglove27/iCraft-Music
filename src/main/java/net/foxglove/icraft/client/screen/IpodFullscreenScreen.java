@@ -65,7 +65,7 @@ public class IpodFullscreenScreen extends Screen {
 
     private final IpodScreen parent;
     private final int accent;   // the iPod's colour, made brighter if it would vanish on the dark background
-    // a playlist row under the mouse: grey like the iPod screen's highlight, so the white text stays readable on
+    // a playlist row under the mouse (and the selected search result): grey like the iPod screen's highlight, so the white text stays readable on
     // every iPod colour (the accent is white on a white iPod)
     private static final int HOVER = 0xEE3A3A3A;
 
@@ -534,7 +534,8 @@ public class IpodFullscreenScreen extends Screen {
             IpodScreen.SearchEntry entry = results.get(index);
             int rowY = y + 1 + row * RESULT_H;
             boolean lit = index == resultSelected || index == hovered;
-            if (lit) g.fill(x + 1, rowY, x + w - 1, rowY + RESULT_H, index == resultSelected ? accent : 0x40FFFFFF);
+            // the selected result in the same grey as the rows of My playlists and the menus
+            if (lit) g.fill(x + 1, rowY, x + w - 1, rowY + RESULT_H, index == resultSelected ? HOVER : 0x40FFFFFF);
             // the tag ("Song", "Album", ...) on the right, the name in the room that is left
             String tag = Component.translatable("screen.icraft_music.ipod.result_" + entry.tag()).getString();
             int tagW = this.font.width(tag);

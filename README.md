@@ -44,7 +44,7 @@ ipod/
   podcasts/
     My Show/              episodes as files
   wallpaper/              optional: your own pictures (.png/.jpg) for behind the iPod's screen; pick one in the
-                          fullscreen view (Wallpaper button, top right) or switch it in Settings > Wallpaper
+                          fullscreen view (Wallpaper button, top right; None switches it off)
   radio/                  optional: internet radio stations, see Internet radio below
 ```
 
@@ -121,7 +121,7 @@ Since version 0.1.0 the player who docked an iPod can play their **own** music, 
 - **The server stores and relays the music files of its players.** The operator is responsible for the licences of what is shared.
 - Shared files (like dock radio streams) are decoded on the computer of every player near the dock, so a deliberately broken file could target a weakness in an audio decoder. Files are checked against their checksum, not for their content: only switch sharing on for people you trust. This is also why both are off by default.
 - Limits (all in the same file): files up to 512 MB (`maxFileSizeMb`), 2 GB cache in total (`maxCacheSizeMb`), 512 MB per player (`perPlayerQuotaMb`), unused files are deleted after 7 days (`cacheDays`), 100 tracks per list (`maxQueueItems`). The least recently used files go first, files of a list that is playing are kept. Existing config files keep their old values; delete a line to get the new default.
-- Everybody in range of the dock can hear it. Every listener can mute a dock for themselves (double-click the middle wheel button in its screen, or key `\` for everything) and can switch the download off with `downloadSharedFiles=false` in `config/icraft_music-client.toml`.
+- Everybody in range of the dock can hear it. Every listener can mute a dock for themselves (double-click the middle wheel button in its screen, or key `\` for everything) and can switch the download off with `downloadSharedFiles=false` in `config/icraft_music-client.toml` (or Settings > Shared downloads). Hearing a shared song needs its file, so with the download off that player hears none of them and only sees the notes.
 - Where files go: `<world>/icraft_music/shared` on the server, `icraft_music-shared` in the game folder of a listener (at most 1 GB, the oldest files are removed), and the checksums of the owner's files are remembered in `icraft_music-hashes.json`.
 
 ## Known limits

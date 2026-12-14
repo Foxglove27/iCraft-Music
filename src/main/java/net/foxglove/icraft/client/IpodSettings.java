@@ -140,11 +140,6 @@ public class IpodSettings {
         return flag(ClientConfig.WALLPAPER);
     }
 
-    public static void toggleWallpaper() {
-        flip(ClientConfig.WALLPAPER);
-        if (wallpaper()) net.foxglove.icraft.client.audio.Wallpaper.refresh(); // read the picture now, not only on the next open
-    }
-
     /** The chosen picture's file name inside ipod/wallpaper/ ("" = the first one there). */
     public static String wallpaperFile() {
         try {

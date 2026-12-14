@@ -892,6 +892,11 @@ public class IpodPlayer {
 
     private static void playPendingWhenFree() {
         if (pendingPlay.isEmpty()) return;
+        // Master volume 0: the game refuses a new sound outright (not even a silent one). It would never play, never
+        // count as started, and nothing would try it again, so it waits here until the volume is turned up. A sound
+        // reads its start second only when it opens, so it then begins where it was meant to (an iPod taken out
+        // of a dock while the game was muted carries on from the second it was taken out at).
+        if (Minecraft.getInstance().options.getSoundSourceVolume(net.minecraft.sounds.SoundSource.MASTER) <= 0.0F) return;
         SoundManager sounds = Minecraft.getInstance().getSoundManager();
         boolean free = true;
         for (SoundInstance old : pendingRetiring) {

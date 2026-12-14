@@ -209,6 +209,16 @@ public class DockBlockEntity extends BlockEntity {
     }
 
     // a shared file can only play once the server has it
+    /** True if some item other than the one playing can be played (in a shared list: is on the server). */
+    private boolean anotherPlayable() {
+        if (!filesMode || playback == null) return true;
+        int current = playback.currentDisc();
+        for (int i = 0; i < queue.size(); i++) {
+            if (i != current && playable(i)) return true;
+        }
+        return false;
+    }
+
     private boolean playable(int index) {
         if (!filesMode) return true;
         if (index < 0 || index >= queue.size()) return false;
@@ -267,8 +277,16 @@ public class DockBlockEntity extends BlockEntity {
                 switch (message.action()) {
                     case DockControlPayload.PAUSE -> playback.pause(now);
                     case DockControlPayload.RESUME -> playback.resume(now);
-                    case DockControlPayload.NEXT -> playback.next(now, this::playable);
-                    case DockControlPayload.PREVIOUS -> playback.previous(now, this::playable);
+                    case DockControlPayload.NEXT, DockControlPayload.PREVIOUS -> {
+                        // a shared list whose other songs are not on the server yet: stepping would only go round
+                        // the list and restart this song, so the song plays on and the owner is told why (FX3)
+                        if (!anotherPlayable()) {
+                            player.displayClientMessage(Component.translatable("message.icraft_music.share.still_uploading"), true);
+                            return;
+                        }
+                        if (message.action() == DockControlPayload.NEXT) playback.next(now, this::playable);
+                        else playback.previous(now, this::playable);
+                    }
                     case DockControlPayload.SEEK -> playback.seekBy(message.arg(), now, i -> discTicks(level, i), this::playable);
                     case DockControlPayload.STOP -> playback.stop();
                     case DockControlPayload.MODES -> playback.setModes(message.shuffle(), repeatOf(message.repeat()), discs);

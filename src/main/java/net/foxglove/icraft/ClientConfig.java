@@ -48,7 +48,7 @@ public class ClientConfig {
 
     public static final ModConfigSpec.BooleanValue WALLPAPER = BUILDER
             .comment("Draw your own picture from <game folder>/ipod/wallpaper/ behind the iPod's display and in its",
-                    "fullscreen view (also in the iPod's Settings)")
+                    "fullscreen view (set with the Wallpaper button in the fullscreen view)")
             .define("wallpaper", false);
 
     public static final ModConfigSpec.ConfigValue<String> WALLPAPER_FILE = BUILDER

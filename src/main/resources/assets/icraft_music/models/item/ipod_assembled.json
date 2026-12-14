@@ -7,6 +7,7 @@
 	"children": {
 		"backplate": {
 			"parent": "icraft_music:item/ipod_backplate",
+			"render_type": "minecraft:cutout",
 			"transform": {
 				"translation": [
 					0,
@@ -17,6 +18,7 @@
 		},
 		"frontplate": {
 			"parent": "icraft_music:item/ipod_frontplate",
+			"render_type": "minecraft:cutout",
 			"transform": {
 				"translation": [
 					0,
@@ -27,6 +29,7 @@
 		},
 		"screen": {
 			"parent": "icraft_music:item/ipod_screen",
+			"render_type": "minecraft:cutout",
 			"transform": {
 				"translation": [
 					0,
@@ -37,6 +40,7 @@
 		},
 		"clickwheel": {
 			"parent": "icraft_music:item/ipod_clickwheel",
+			"render_type": "minecraft:cutout",
 			"transform": {
 				"translation": [
 					0,
@@ -47,6 +51,7 @@
 		},
 		"button": {
 			"parent": "icraft_music:item/ipod_button",
+			"render_type": "minecraft:cutout",
 			"transform": {
 				"translation": [
 					0,
@@ -57,6 +62,7 @@
 		},
 		"glass": {
 			"parent": "icraft_music:item/ipod_glass",
+			"render_type": "minecraft:translucent",
 			"transform": {
 				"translation": [
 					0,

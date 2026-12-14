@@ -38,16 +38,20 @@
 - The iPod colours are now exactly the colours of the vanilla dyes, also on the headphones and in the iPod's screen.
   The click wheel's symbols are white on every colour except white.
 - The back of the iPod has a new logo.
-- The iPod's screen (right-click) shows the iPod's own 3D model, which turns into place as it slides in; the
-  manual's click wheel page shows it too.
+- The iPod's screen (right-click) shows the iPod's own 3D model, which turns into place as it slides in (a little
+  slower than before); the manual's click wheel page shows it too.
 - The licence now says what forks may do with the artwork: keep it and use it in builds for themselves, but not
   publish builds that contain it.
 - On Windows, playlist shortcuts only open `spotify:`, `http:` and `https:` addresses; other kinds of address could
   start a program there.
+- The selected search result in the fullscreen view is grey, like the rows of My playlists, instead of the iPod's
+  colour.
 
 ### Removed
 - The "iPod + dye" recipes: an iPod gets its colours from its frontplate, click wheel and centre button, which are
   dyed on their own and swapped in.
+- The Wallpaper row in the iPod's Settings: the Wallpaper button in the fullscreen view turns it on (pick a picture)
+  and off (None).
 
 ### Fixed
 - The wallpaper is loaded when you join a world, so it no longer appears a moment after the iPod opens the
@@ -63,6 +67,12 @@
   completely silent, and a very loud moment in an AAC file could make the track skip.
 - In Computer mode the fullscreen time bar no longer disappears after skipping 10 seconds or clicking the bar, when
   the app (such as Spotify on Windows) stops reporting the track's length for a while.
+- Next or Previous at a dock playing your shared files no longer restarts the song while the other songs are still
+  being uploaded; the song plays on and a message says why.
+- In another player's dock screen, the click wheel's play/pause and skip no longer wake up your own paused song; it
+  says whose iPod it is instead.
+- Music that starts while the game's master volume is at 0 (such as taking a playing iPod out of a dock) no longer
+  stays silent after the volume is turned up; it starts then.
 
 ## [0.9.1]
 
