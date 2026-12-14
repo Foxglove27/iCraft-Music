@@ -20,7 +20,8 @@
 - **Playlists**: right-click a song to put it into a playlist of your own; playlists play like an album (also at a dock) and can be renamed, reordered and deleted.
 - **Internet radio**: play MP3, AAC and Ogg Vorbis radio streams, in your ears or at your dock (if the server allows it), with the song title when the station sends it.
 - **Computer**: the iPod as a remote for the music app on your computer (Spotify, a browser tab, VLC, ...), with its song and cover on the screen (Linux and Windows; on Windows it runs a small PowerShell script, see [Computer](#computer)).
-- **Music discs**: load up to 32 discs (also from other mods) into an iPod and play them like an album, with shuffle and repeat.
+- **Music discs**: load up to 32 discs (also from other mods) into an iPod and play them like an album, with shuffle and repeat. Your first assembled iPod comes with a disc of its own.
+- **Advancements**: an iCraft tab with advancements for building, docking and filling your iPod.
 - **Docking station and speakers**: dock your iPod, link up to four speakers (or 2x4 speaker walls) and the music plays from the blocks.
 - **Manual**: the iCraft Manual (a book and a redstone dust) explains everything in the game, with a contents list, recipes and pictures; new players get one on their first join. The iPod's menu has a **Manual** row that opens it too.
 - **Multiplayer**: players near a dock hear its music discs and only the owner controls it. Your own files are only ever heard by you.

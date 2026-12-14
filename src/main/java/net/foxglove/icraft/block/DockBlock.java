@@ -13,6 +13,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.foxglove.icraft.advancement.ModAdvancements;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -136,6 +138,7 @@ public class DockBlock extends BaseEntityBlock {
                     docked.set(ModDataComponents.IPOD_ID.get(), UUID.randomUUID());
                 }
                 dock.setIpod(docked, player);
+                if (player instanceof ServerPlayer serverPlayer) ModAdvancements.award(serverPlayer, "docked");
                 player.displayClientMessage(Component.translatable("message.icraft_music.dock.docked"), true);
             }
         }

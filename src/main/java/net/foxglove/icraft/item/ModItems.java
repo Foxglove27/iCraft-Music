@@ -1,7 +1,12 @@
 package net.foxglove.icraft.item;
 
 import net.foxglove.icraft.iCraft;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.JukeboxSong;
+import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -60,6 +65,19 @@ public class ModItems {
 
     // The circuit board of an iPod, a crafting part (B26)
     public static final DeferredItem<Item> IPOD_LOGICBOARD = ITEMS.registerSimpleItem("ipod_logicboard");
+
+    // Music discs with the mod's own songs (B34). The first comes with your first assembled iPod (the reward of the
+    // advancement icraft_music:first_ipod); the second is a hidden easter egg (advancement icraft_music:dudududuu),
+    // in no creative tab and hidden from recipe viewers (tag c:hidden_from_recipe_viewers).
+    public static final DeferredItem<Item> MUSIC_DISC_PRPRPR = ITEMS.registerItem("music_disc_prprpr", Item::new,
+            new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(song("prprpr")));
+    public static final DeferredItem<Item> MUSIC_DISC_DUDUDUDUU = ITEMS.registerItem("music_disc_dudududuu", Item::new,
+            new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).jukeboxPlayable(song("dudududuu")));
+
+    // a jukebox song of data/icraft_music/jukebox_song/
+    private static ResourceKey<JukeboxSong> song(String name) {
+        return ResourceKey.create(Registries.JUKEBOX_SONG, ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, name));
+    }
 
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);

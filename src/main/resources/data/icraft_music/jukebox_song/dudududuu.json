@@ -1,0 +1,8 @@
+{
+  "sound_event": "icraft_music:music_disc.dudududuu",
+  "description": {
+    "translate": "jukebox_song.icraft_music.dudududuu"
+  },
+  "length_in_seconds": 58.78,
+  "comparator_output": 11
+}

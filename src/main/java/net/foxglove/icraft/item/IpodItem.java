@@ -1,5 +1,6 @@
 package net.foxglove.icraft.item;
 
+import net.foxglove.icraft.advancement.ModAdvancements;
 import net.foxglove.icraft.block.DockBlockEntity;
 import net.foxglove.icraft.block.ModBlocks;
 import net.foxglove.icraft.block.Multiblock;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
@@ -147,9 +149,17 @@ public class IpodItem extends Item {
             return;
         }
         setDiscs(ipod, discs);
+        fullHouse(player, discs.size());
         player.displayClientMessage(Component.translatable(left
                 ? "message.icraft_music.ipod.discs_loaded_full" : "message.icraft_music.ipod.discs_loaded",
                 loaded, discs.size(), MAX_DISCS), true);
+    }
+
+    // An iPod that has just been filled with MAX_DISCS discs: the advancement "Full House" (B36, server side only)
+    private static void fullHouse(Player player, int discCount) {
+        if (discCount >= MAX_DISCS && player instanceof ServerPlayer serverPlayer) {
+            ModAdvancements.award(serverPlayer, "full_house");
+        }
     }
 
     /** Server side: takes the last disc out of {@code ipod} and gives it to the player. */
@@ -184,6 +194,7 @@ public class IpodItem extends Item {
         if (other.has(DataComponents.JUKEBOX_PLAYABLE) && discs.size() < MAX_DISCS) {
             discs.add(other.split(1));
             setDiscs(ipod, discs);
+            fullHouse(player, discs.size());
             return true;
         }
 

@@ -19,6 +19,8 @@ public class ClientEvents {
     public static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
         IpodMute.reset();
         net.foxglove.icraft.client.audio.LibraryCache.refreshAsync();
+        // the wallpaper too (read in the background), so it is there when the iPod first opens, not a moment later
+        if (IpodSettings.wallpaper()) net.foxglove.icraft.client.audio.Wallpaper.refresh();
         net.foxglove.icraft.client.share.SharedFiles.reset();
         net.foxglove.icraft.client.share.FileUploader.reset();
         DockControl.forgetWorld();

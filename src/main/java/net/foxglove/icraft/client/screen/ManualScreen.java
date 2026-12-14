@@ -1,11 +1,14 @@
 package net.foxglove.icraft.client.screen;
 
+import net.foxglove.icraft.item.ModItems;
+import net.minecraft.Util;
 import net.foxglove.icraft.client.screen.manual.ManualBlock;
 import net.foxglove.icraft.client.screen.manual.ManualContent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -150,7 +153,23 @@ public class ManualScreen extends Screen {
 
         drawFooter(g, mouseX, mouseY);
 
-        if (hover.stack != null) g.renderTooltip(this.font, hover.stack, mouseX, mouseY);
+        if (hover.stack != null) {
+            if (hover.stack.is(ModItems.MUSIC_DISC_DUDUDUDUU.get())) g.renderTooltip(this.font, secretName(), mouseX, mouseY);
+            else g.renderTooltip(this.font, hover.stack, mouseX, mouseY);
+        }
+    }
+
+    // The easter egg disc's tooltip (B34): no name and no song, only "?????" and a short hint, in colours that run
+    // through the rainbow
+    private static Component secretName() {
+        MutableComponent text = Component.empty();
+        float start = (Util.getMillis() % 2000L) / 2000.0F; // the whole rainbow passes once every 2 seconds
+        String marks = "????? " + Component.translatable("manual.icraft_music.discs.secret").getString();
+        for (int i = 0; i < marks.length(); i++) {
+            int rgb = Mth.hsvToRgb((start + i * 0.12F) % 1.0F, 0.75F, 1.0F);
+            text.append(Component.literal(String.valueOf(marks.charAt(i))).withColor(rgb));
+        }
+        return text;
     }
 
     // The chapters; the open one also lists its pages (indented). Rows are clickable.

@@ -1,0 +1,82 @@
+{
+  "display": {
+    "icon": {
+      "id": "icraft_music:ipod"
+    },
+    "title": {
+      "translate": "advancements.icraft_music.root.title"
+    },
+    "description": {
+      "translate": "advancements.icraft_music.root.description"
+    },
+    "frame": "task",
+    "background": "minecraft:textures/block/gray_concrete.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "ipod": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#icraft_music:ipods"
+          }
+        ]
+      }
+    },
+    "frontplate": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#icraft_music:frontplates"
+          }
+        ]
+      }
+    },
+    "clickwheel": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#icraft_music:clickwheels"
+          }
+        ]
+      }
+    },
+    "button": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#icraft_music:buttons"
+          }
+        ]
+      }
+    },
+    "part": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "icraft_music:ipod_backplate",
+              "icraft_music:ipod_screen",
+              "icraft_music:ipod_logicboard"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ipod",
+      "frontplate",
+      "clickwheel",
+      "button",
+      "part"
+    ]
+  ]
+}

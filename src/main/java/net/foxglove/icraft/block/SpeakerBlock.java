@@ -1,13 +1,17 @@
 package net.foxglove.icraft.block;
 
 import com.mojang.serialization.MapCodec;
+import net.foxglove.icraft.advancement.ModAdvancements;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
@@ -16,6 +20,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import org.jetbrains.annotations.Nullable;
 
 public class SpeakerBlock extends HorizontalDirectionalBlock {
     // (FACING comes from HorizontalDirectionalBlock)
@@ -36,6 +41,15 @@ public class SpeakerBlock extends HorizontalDirectionalBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
+    }
+
+    // A player who places the speaker that completes a 2x4 wall gets the advancement "Wall of Sound" (B36)
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (placer instanceof ServerPlayer player && Multiblock.find(level, pos) != null) {
+            ModAdvancements.award(player, "wall_of_sound");
+        }
     }
 
     // When the last block of a 2x4 wall is placed, the wall "forms": every block of it gets a scheduled tick

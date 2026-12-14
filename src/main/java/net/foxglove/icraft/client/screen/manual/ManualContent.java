@@ -66,8 +66,9 @@ public final class ManualContent {
                         text("music.computer.4"))));
 
         list.add(chapter("discs",
+                // the third disc is the easter egg (B34): its tooltip only shows a rainbow "?????" (ManualScreen)
                 page("discs", "load", new ManualBlock.Items(() -> List.of(new ItemStack(Items.MUSIC_DISC_CAT),
-                        new ItemStack(Items.MUSIC_DISC_13), new ItemStack(Items.MUSIC_DISC_PIGSTEP))),
+                        new ItemStack(ModItems.MUSIC_DISC_PRPRPR.get()), new ItemStack(ModItems.MUSIC_DISC_DUDUDUDUU.get()))),
                         text("discs.load.1"), text("discs.load.3"), text("discs.load.2"))));
 
         list.add(chapter("dock",

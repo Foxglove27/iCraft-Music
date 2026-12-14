@@ -1,0 +1,42 @@
+{
+  "parent": "icraft_music:first_ipod",
+  "display": {
+    "icon": {
+      "id": "icraft_music:ipod_clickwheel_light_blue"
+    },
+    "title": {
+      "translate": "advancements.icraft_music.new_look.title"
+    },
+    "description": {
+      "translate": "advancements.icraft_music.new_look.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "frontplate": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "icraft_music:ipod_swap_frontplate"
+      }
+    },
+    "clickwheel": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "icraft_music:ipod_swap_clickwheel"
+      }
+    },
+    "button": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "icraft_music:ipod_swap_button"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "frontplate",
+      "clickwheel",
+      "button"
+    ]
+  ]
+}

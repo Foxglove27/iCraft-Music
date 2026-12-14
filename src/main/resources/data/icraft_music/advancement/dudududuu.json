@@ -1,0 +1,40 @@
+{
+  "parent": "icraft_music:first_ipod",
+  "display": {
+    "icon": {
+      "id": "icraft_music:music_disc_dudududuu"
+    },
+    "title": {
+      "translate": "advancements.icraft_music.dudududuu.title"
+    },
+    "description": {
+      "translate": "advancements.icraft_music.dudududuu.description"
+    },
+    "frame": "challenge",
+    "hidden": true
+  },
+  "criteria": {
+    "assembled": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "icraft_music:ipod",
+        "ingredients": [
+          {
+            "items": "icraft_music:ipod_frontplate"
+          },
+          {
+            "items": "icraft_music:ipod_clickwheel_light_blue"
+          },
+          {
+            "items": "icraft_music:ipod_button_orange"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "loot": [
+      "icraft_music:advancement/dudududuu"
+    ]
+  }
+}

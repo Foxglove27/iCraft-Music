@@ -16,6 +16,9 @@
   a right-click there renames or deletes a playlist, or moves or removes a song. The fullscreen view lists them on the
   left ("My playlists"), and a right-click on a song in its search results adds it; a right-click on one of My
   playlists shows its songs, renames or deletes it, and a right-click on one of its songs moves or removes it.
+- Advancements in their own iCraft tab: find an iPod part, assemble your first iPod, swap a part, dock an iPod,
+  build a speaker wall, fill an iPod with 32 discs.
+- A music disc with a song of its own ("Foxglove - prprpr"): your first assembled iPod comes with it.
 
 ### Changed
 - The iPod is crafted from its six parts instead of iron, glass and redstone.
@@ -40,6 +43,8 @@
   dyed on their own and swapped in.
 
 ### Fixed
+- The wallpaper is loaded when you join a world, so it no longer appears a moment after the iPod opens the
+  first time.
 - Ogg Vorbis radio stations show the song title (it is read from the stream itself, as these stations send no
   separate title).
 - A computer app whose volume could not be set ("set it in the app") is tried again after it is closed and started

@@ -1,0 +1,18 @@
+{
+  "music_disc.prprpr": {
+    "sounds": [
+      {
+        "name": "icraft_music:music_disc/prprpr",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.dudududuu": {
+    "sounds": [
+      {
+        "name": "icraft_music:music_disc/dudududuu",
+        "stream": true
+      }
+    ]
+  }
+}

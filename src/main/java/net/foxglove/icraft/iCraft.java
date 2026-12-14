@@ -6,6 +6,7 @@ import net.foxglove.icraft.item.ModAttachments;
 import net.foxglove.icraft.item.ModCreativeModeTabs;
 import net.foxglove.icraft.item.ModDataComponents;
 import net.foxglove.icraft.item.ModItems;
+import net.foxglove.icraft.item.ModSounds;
 import net.foxglove.icraft.recipe.ModRecipes;
 import net.minecraft.world.item.CreativeModeTabs;
 
@@ -31,6 +32,7 @@ public class iCraft {
         ModDataComponents.register(modEventBus);
         ModAttachments.register(modEventBus);
         ModRecipes.register(modEventBus);
+        ModSounds.register(modEventBus);
 
         // Add the iPod and speaker to the vanilla creative tabs (the custom iCraft tab is built in ModCreativeModeTabs)
         modEventBus.addListener(this::addCreative);

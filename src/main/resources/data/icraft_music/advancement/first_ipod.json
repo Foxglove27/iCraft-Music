@@ -1,0 +1,28 @@
+{
+  "parent": "icraft_music:root",
+  "display": {
+    "icon": {
+      "id": "icraft_music:ipod"
+    },
+    "title": {
+      "translate": "advancements.icraft_music.first_ipod.title"
+    },
+    "description": {
+      "translate": "advancements.icraft_music.first_ipod.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "assembled": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "icraft_music:ipod"
+      }
+    }
+  },
+  "rewards": {
+    "loot": [
+      "icraft_music:advancement/first_ipod"
+    ]
+  }
+}

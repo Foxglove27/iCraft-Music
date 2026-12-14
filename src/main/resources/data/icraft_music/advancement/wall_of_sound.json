@@ -1,0 +1,20 @@
+{
+  "parent": "icraft_music:docked",
+  "display": {
+    "icon": {
+      "id": "icraft_music:speaker"
+    },
+    "title": {
+      "translate": "advancements.icraft_music.wall_of_sound.title"
+    },
+    "description": {
+      "translate": "advancements.icraft_music.wall_of_sound.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "sound_event": "icraft_music:music_disc.prprpr",
+  "description": {
+    "translate": "jukebox_song.icraft_music.prprpr"
+  },
+  "length_in_seconds": 60.83,
+  "comparator_output": 7
+}

@@ -39,6 +39,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.IPOD_BACKPLATE);
                         output.accept(ModItems.IPOD_SCREEN);
                         output.accept(ModItems.IPOD_LOGICBOARD);
+                        output.accept(ModItems.MUSIC_DISC_PRPRPR); // the easter egg disc is left out on purpose
                     }).build());
 
     public static void register(IEventBus eventbus){

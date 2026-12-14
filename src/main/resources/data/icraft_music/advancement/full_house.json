@@ -1,0 +1,20 @@
+{
+  "parent": "icraft_music:first_ipod",
+  "display": {
+    "icon": {
+      "id": "minecraft:music_disc_cat"
+    },
+    "title": {
+      "translate": "advancements.icraft_music.full_house.title"
+    },
+    "description": {
+      "translate": "advancements.icraft_music.full_house.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
