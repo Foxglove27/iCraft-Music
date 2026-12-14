@@ -109,7 +109,7 @@ Most players never need these; the in-game manual leaves them out.
 | Dock it | Right-click a dock with the iPod; sneak + empty hand takes it out again |
 | Link a dock | Sneak + right-click the dock with the iPod, then right-click speakers with that iPod to add or remove them |
 
-A single speaker carries about 32 blocks; a wall of 2 wide x 4 tall speakers facing the same way carries about 64 and counts as one speaker for the dock. Tip: for the best stereo, turn on **Directional Audio** in Options > Music & Sounds and wear headphones.
+A dock without speakers plays from itself and carries about 16 blocks; a single speaker carries about 32 blocks; a wall of 2 wide x 4 tall speakers facing the same way carries about 64 and counts as one speaker for the dock. Tip: for the best stereo, turn on **Directional Audio** in Options > Music & Sounds and wear headphones.
 
 ## File sharing
 

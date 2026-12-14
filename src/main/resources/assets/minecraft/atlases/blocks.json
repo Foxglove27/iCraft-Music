@@ -1,0 +1,8 @@
+{
+  "sources": [
+    {
+      "type": "single",
+      "resource": "icraft_music:entity/headphones"
+    }
+  ]
+}

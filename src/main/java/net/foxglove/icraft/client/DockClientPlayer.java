@@ -114,7 +114,8 @@ public final class DockClientPlayer {
 
         // sound: only for a disc the server plays, and only while a speaker is in earshot
         DockPlayback pb = dock.getPlayback();
-        // a dock without any speaker plays a disc in its owner's own ears, like an iPod they hold
+        // no outputs = the owner's own ears. Since 1.0.0 a dock without speakers plays from itself (DockOutputs.of),
+        // so this only happens if that ever changes
         boolean ownerEars = s.outputs.isEmpty() && dock.isOwner(player)
                 && player.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) <= DockBlockEntity.CONTROL_DISTANCE * DockBlockEntity.CONTROL_DISTANCE;
         boolean discPlaying = dock.hasIpod() && pb != null && pb.isPlaying() && !pb.isPaused()

@@ -21,15 +21,14 @@ public class ClientModEvents {
         event.registerBlockEntityRenderer(ModBlockEntities.DOCK.get(), DockRenderer::new);
     }
 
-    /** Models no item uses, loaded so client code can draw them: the iPod without its glass for the iPod's screen. */
+    /**
+     * Models no item uses, loaded so client code can draw them: the iPod without its glass for the iPod's screen,
+     * and the headphones.
+     */
     @SubscribeEvent
     public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
         event.register(IpodModelView.MODEL_NO_GLASS);
-    }
-
-    @SubscribeEvent
-    public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(HeadphonesModel.LAYER, HeadphonesModel::createLayer);
+        event.register(HeadphonesModel.MODEL);
     }
 
     /**
@@ -67,7 +66,7 @@ public class ClientModEvents {
     public static void addLayers(EntityRenderersEvent.AddLayers event) {
         for (net.minecraft.client.resources.PlayerSkin.Model skin : event.getSkins()) {
             if (event.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer) {
-                renderer.addLayer(new HeadphonesLayer(renderer, new HeadphonesModel(event.getEntityModels().bakeLayer(HeadphonesModel.LAYER))));
+                renderer.addLayer(new HeadphonesLayer(renderer));
             }
         }
     }

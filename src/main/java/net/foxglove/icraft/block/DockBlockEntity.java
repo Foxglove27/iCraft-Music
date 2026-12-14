@@ -57,6 +57,8 @@ public class DockBlockEntity extends BlockEntity {
      * this value (64 blocks). Shared by the client (what is heard) and the server (who counts as a listener).
      */
     public static final float SPEAKER_VOLUME = 2.0F;
+    /** A dock without a usable speaker plays from itself, at this volume: heard 16 blocks away, so speakers still carry further. */
+    public static final float DOCK_VOLUME = 1.0F;
 
     private ItemStack ipod = ItemStack.EMPTY;
     /**
@@ -390,7 +392,7 @@ public class DockBlockEntity extends BlockEntity {
     /**
      * How many players other than {@code owner} can hear this dock right now: it plays (not paused) and they are in
      * range of one of its speakers. Server side only; a muted listener still counts (the server cannot know).
-     * A dock without speakers plays only in the owner's ears, so it has no other listeners.
+     * A dock without a usable speaker plays from itself ({@link #DOCK_VOLUME}).
      */
     public int listenersOtherThan(Player owner) {
         if (level == null || level.isClientSide() || playback == null || !playback.isPlaying() || playback.isPaused()) return 0;
@@ -407,6 +409,10 @@ public class DockBlockEntity extends BlockEntity {
                 centres.add(Vec3.atCenterOf(slot.anchor()));
                 ranges.add(Math.max(SPEAKER_VOLUME, 1.0F) * 16.0);
             }
+        }
+        if (centres.isEmpty()) { // no usable speaker: the dock itself plays
+            centres.add(Vec3.atCenterOf(worldPosition));
+            ranges.add(Math.max(DOCK_VOLUME, 1.0F) * 16.0);
         }
         int count = 0;
         for (Player other : level.players()) {

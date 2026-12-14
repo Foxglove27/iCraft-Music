@@ -21,6 +21,11 @@
 - A music disc with a song of its own ("Foxglove - prprpr"): your first assembled iPod comes with it.
 
 ### Changed
+- A dock without speakers plays from itself, heard about 16 blocks away, instead of only in its owner's ears.
+  Speakers still carry further (32 blocks, a speaker wall 64).
+- New mod logo in the mod list.
+- New headphones model, with speaker grilles on the ear cups.
+- The iCraft Manual has its own item picture instead of the vanilla book.
 - The iPod is crafted from its six parts instead of iron, glass and redstone.
 - Search on the iPod's screen moved from the menu to a magnifying glass at the top of the screen; Menu goes back to
   the page it was opened from.

@@ -52,7 +52,8 @@ public final class DockOutputs {
     /**
      * The usable speakers of a dock. A speaker in a chunk that is not loaded cannot be checked: it keeps its
      * entry from {@code previous}. A broken multiblock is skipped (never turned into a single speaker); the
-     * dock's server ticker removes it from the list a moment later.
+     * dock's server ticker removes it from the list a moment later. A dock without a usable speaker plays from
+     * itself, heard 16 blocks away ({@link DockBlockEntity#DOCK_VOLUME}), so the list is never empty.
      */
     public static List<Output> of(Level level, DockBlockEntity dock, List<Output> previous) {
         List<Output> outputs = new ArrayList<>();
@@ -71,6 +72,11 @@ public final class DockOutputs {
                 Vec3 center = Vec3.atCenterOf(anchor);
                 outputs.add(new Output(anchor, false, center, center.add(0, 0.5, 0), SPEAKER_VOLUME, ChannelMode.MIX));
             }
+        }
+        if (outputs.isEmpty()) {
+            BlockPos pos = dock.getBlockPos();
+            Vec3 center = Vec3.atCenterOf(pos);
+            outputs.add(new Output(pos, false, center, center.add(0, 0.5, 0), DockBlockEntity.DOCK_VOLUME, ChannelMode.MIX));
         }
         return assignChannels(dock, outputs);
     }

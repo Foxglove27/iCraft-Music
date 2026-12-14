@@ -906,8 +906,9 @@ public class IpodPlayer {
     }
 
     /**
-     * The speakers of the dock the list was started from. Empty when the music is not from a dock (or the dock
-     * is not there, holds another iPod, or has no usable speaker): then it plays in the player's ears.
+     * The speakers of the dock the list was started from (the dock itself when it has no usable speaker). Empty
+     * when the music is not from a dock (or the dock is not there or holds another iPod): then it plays in the
+     * player's ears.
      */
     private static List<DockOutputs.Output> outputsFor(Minecraft mc, @Nullable UUID ipod, List<DockOutputs.Output> previous) {
         GlobalPos dockPos = queueDock;
