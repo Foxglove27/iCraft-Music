@@ -4,6 +4,9 @@ pluginManagement {
     }
 }
 
+// Lets Gradle download a missing JDK by itself: build.gradle asks for a Java version (the "toolchain": 21 on
+// neoforge/1.21.1, 25 on neoforge/26.1.2), and if that JDK is not installed, this plugin fetches it from the foojay
+// API into Gradle's own folder (~/.gradle/jdks). Nothing is installed system-wide.
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
