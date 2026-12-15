@@ -29,7 +29,7 @@ Your files stay yours: iCraft only reads them and never writes into your library
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"
-versionRange="[${neo_version},)"
+versionRange="${neo_version_range}"
 ordering="NONE"
 side="BOTH"
 
