@@ -3,3 +3,9 @@
 # are changed when only line endings change.
 src/generated/**/.cache/cache text eol=lf
 src/generated/**/*.json text eol=lf
+
+# Line endings of the Gradle wrapper scripts (as in Gradle's own project template): the shell script must keep LF to
+# run on Linux and macOS, the batch file needs CRLF for Windows' cmd.exe; the wrapper jar is never touched.
+/gradlew        text eol=lf
+*.bat           text eol=crlf
+*.jar           binary
