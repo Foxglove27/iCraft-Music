@@ -409,6 +409,16 @@ public class DockBlockEntity extends BlockEntity {
      */
     public int listenersOtherThan(Player owner) {
         if (level == null || level.isClientSide() || playback == null || !playback.isPlaying() || playback.isPaused()) return 0;
+        return playersInRangeOtherThan(owner).size();
+    }
+
+    /**
+     * The players other than {@code owner} in range of this dock's speakers (or of the dock itself without one),
+     * whatever it plays. Works on both sides; a client only knows the players near it.
+     */
+    public List<UUID> playersInRangeOtherThan(Player owner) {
+        List<UUID> near = new ArrayList<>();
+        if (level == null) return near;
         List<Vec3> centres = new ArrayList<>();
         List<Double> ranges = new ArrayList<>();
         for (Slot slot : speakers) {
@@ -427,17 +437,16 @@ public class DockBlockEntity extends BlockEntity {
             centres.add(Vec3.atCenterOf(worldPosition));
             ranges.add(Math.max(DOCK_VOLUME, 1.0F) * 16.0);
         }
-        int count = 0;
         for (Player other : level.players()) {
             if (other.getUUID().equals(owner.getUUID()) || other.isSpectator()) continue;
             for (int i = 0; i < centres.size(); i++) {
                 if (other.position().distanceToSqr(centres.get(i)) <= ranges.get(i) * ranges.get(i)) {
-                    count++;
+                    near.add(other.getUUID());
                     break;
                 }
             }
         }
-        return count;
+        return near;
     }
 
     /** The speaker slots (copy). */

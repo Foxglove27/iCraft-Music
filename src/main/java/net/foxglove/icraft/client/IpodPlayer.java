@@ -39,7 +39,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.Random;
 import java.util.UUID;
 import org.lwjgl.openal.AL10;
@@ -80,6 +84,9 @@ public class IpodPlayer {
     private static final Random RANDOM = new Random();
     // The list being played is an audiobook: chapters in order, no shuffle or repeat
     private static boolean queueIsBook = false;
+    // The player's own files behind 'queue', in the same order, when known: docking the iPod shares them again
+    @Nullable
+    private static List<DockControl.FileItem> queueItems;
 
     // ---- audiobook chapter and position tracking ----
     // What the current track is, when it is an audiobook chapter (null for music and discs)
@@ -245,6 +252,7 @@ public class IpodPlayer {
     // Called once per client tick (see ClientEvents). Starts the next track when one has finished.
     public static void clientTick() {
         tickPickup();
+        tickAskedNear();
         if (restartPending) { // asked from a sound's tick; done here, outside the sound engine's loop
             restartPending = false;
             if (current != null) restartAtSamePlace();
@@ -581,7 +589,7 @@ public class IpodPlayer {
         }
         stop(); // whatever else was going on in the ears makes way (also forgets queueDock: this is no dock's music)
         pendingStartSeconds = h.fileSeconds();
-        playQueue(actions, h.index(), h.book());
+        playQueue(actions, h.items(), h.index(), h.book());
     }
 
     // The dock's radio station, now in the player's ears: the same station, with the player's own stations around it
@@ -943,6 +951,7 @@ public class IpodPlayer {
         if (currentDisc.isEmpty()) {
             setQueueDock(dock);
             setExternal(true);
+            askToShare(dock);
             return;
         }
         List<ItemStack> discs = IpodItem.getDiscs(ipodStack);
@@ -957,6 +966,58 @@ public class IpodPlayer {
         double seconds = positionSeconds();
         stop();
         if (index >= 0) DockControl.playWhenDocked(dock, index, seconds);
+    }
+
+    /**
+     * The player's own files go on privately at the dock they just docked into. With file sharing on and another
+     * player in the dock's range, a window asks whether to share them: Yes starts the list again from its first song
+     * (an audiobook from this chapter, where it was) as a shared list; No (or Esc) keeps it private. Asked once
+     * while the same players stay near the dock ({@link #ASKED_NEAR}).
+     */
+    // Per dock, the players who were in its range when the share question was last asked there and have stayed in
+    // range since; re-docking asks again only when somebody else is near (a player who left and came back counts)
+    private static final Map<GlobalPos, Set<UUID>> ASKED_NEAR = new HashMap<>();
+    private static int askedNearTicks;
+
+    // Once a second: forgets the players who left a dock's range, and the docks that are gone or out of sight
+    private static void tickAskedNear() {
+        if (ASKED_NEAR.isEmpty() || ++askedNearTicks < 20) return;
+        askedNearTicks = 0;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) {
+            ASKED_NEAR.clear();
+            return;
+        }
+        ASKED_NEAR.entrySet().removeIf(entry -> {
+            GlobalPos dock = entry.getKey();
+            if (!dock.dimension().equals(mc.level.dimension()) || !mc.level.isLoaded(dock.pos())
+                    || !(mc.level.getBlockEntity(dock.pos()) instanceof DockBlockEntity entity)) return true;
+            entry.getValue().retainAll(entity.playersInRangeOtherThan(mc.player));
+            return entry.getValue().isEmpty();
+        });
+    }
+
+    private static void askToShare(GlobalPos dock) {
+        List<DockControl.FileItem> items = queueItems;
+        Minecraft mc = Minecraft.getInstance();
+        if (items == null || paused || currentRadio != null || !DockControl.canShareFiles() || mc.player == null
+                || mc.level == null || queueIndex < 0 || queueIndex >= order.length
+                || !(mc.level.getBlockEntity(dock.pos()) instanceof DockBlockEntity entity)) return;
+        Set<UUID> near = new HashSet<>(entity.playersInRangeOtherThan(mc.player));
+        if (near.isEmpty()) return;
+        Set<UUID> asked = ASKED_NEAR.get(dock);
+        if (asked != null && asked.containsAll(near)) return; // already asked with these players around
+        ASKED_NEAR.put(dock, near);
+        boolean book = queueIsBook;
+        int start = book ? order[queueIndex] : 0;
+        mc.tell(() -> mc.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(yes -> {
+            mc.setScreen(null);
+            // only if the same list still plays at that dock (it may have been stopped or changed meanwhile)
+            if (yes && queueItems == items && dock.equals(queueDock)) DockControl.playFiles(dock, items, start, book);
+        }, Component.translatable("screen.icraft_music.share_ask.title"),
+                Component.translatable(book ? "screen.icraft_music.share_ask.book" : "screen.icraft_music.share_ask.list"),
+                Component.translatable("screen.icraft_music.share_ask.yes"),
+                Component.translatable("screen.icraft_music.share_ask.no"))));
     }
 
     // The iPod with this ID in the inventory (or on the cursor), or null
@@ -1003,6 +1064,7 @@ public class IpodPlayer {
     public static void stop() {
         endCurrent();
         queue = List.of();
+        queueItems = null;
         order = new int[0];
         queueIndex = -1;
         queueDock = null;
@@ -1052,8 +1114,14 @@ public class IpodPlayer {
 
     /** Starts a list. {@code audiobook}: chapters in order, no shuffle or repeat. */
     public static void playQueue(List<Runnable> tracks, int index, boolean audiobook) {
+        playQueue(tracks, null, index, audiobook);
+    }
+
+    /** Same, for a list of the player's own files ({@code items}, same order as {@code tracks}; null if not files). */
+    public static void playQueue(List<Runnable> tracks, @Nullable List<DockControl.FileItem> items, int index, boolean audiobook) {
         ComputerRemote.deactivate(); // iPod music ends Computer mode (B21)
         queue = tracks;
+        queueItems = items != null && items.size() == tracks.size() ? List.copyOf(items) : null;
         queueIsBook = audiobook;
         consecutiveFailures = 0;
         radioRestarts = 0;

@@ -26,6 +26,20 @@ public final class Marquee {
         return (int) ((t - PAUSE_MS) * overflow / scrollMs);
     }
 
+    /** How long one pass (pause, slide, pause) takes for text that is {@code overflow} pixels too wide. */
+    public static long cycleMs(int overflow) {
+        return PAUSE_MS + (long) (overflow / PX_PER_SECOND * 1000) + PAUSE_MS;
+    }
+
+    /** Like {@link #offset}, but slides only once and then stays at the end (a short message in the iPod's header). */
+    public static int offsetOnce(long startMs, int overflow) {
+        long scrollMs = Math.max(1, (long) (overflow / PX_PER_SECOND * 1000));
+        long t = Util.getMillis() - startMs;
+        if (t < PAUSE_MS) return 0;
+        if (t >= PAUSE_MS + scrollMs) return overflow;
+        return (int) ((t - PAUSE_MS) * overflow / scrollMs);
+    }
+
     /**
      * Clips drawing to a rectangle. In this Minecraft version GuiGraphics.enableScissor takes plain screen coordinates
      * and ignores the scaling of the pose stack (the iPod is drawn scaled), so the rectangle is transformed here.

@@ -14,8 +14,9 @@
 - Playlists of your own songs: right-click a song on the iPod's screen (in an album or the search results) to make a
   new playlist or add it to one. Menu > Playlists plays them like an album, also at your dock and as a shared list;
   a right-click there renames or deletes a playlist, or moves or removes a song. The fullscreen view lists them on the
-  left ("My playlists"), and a right-click on a song in its search results adds it; a right-click on one of My
-  playlists shows its songs, renames or deletes it, and a right-click on one of its songs moves or removes it.
+  left ("My playlists"), and a right-click on a song in its search results adds it; a click on one of My playlists
+  shows its songs (a click on a song plays from there, a long title slides through its row when the mouse is on
+  it), a right-click renames or deletes it, and a right-click on one of its songs moves or removes it.
 - Advancements in their own iCraft tab: find an iPod part, assemble your first iPod, swap a part, dock an iPod,
   build a speaker wall, fill an iPod with 32 discs.
 - A music disc with a song of its own ("Foxglove - prprpr"): your first assembled iPod comes with it.
@@ -46,6 +47,14 @@
   start a program there.
 - The selected search result in the fullscreen view is grey, like the rows of My playlists, instead of the iPod's
   colour.
+- Putting an iPod that plays your own files into your dock while other players are near it asks whether to share
+  the music with them (when the server allows file sharing): Share starts the list again from its first song (an
+  audiobook goes on from its chapter) for everybody; Only for me keeps it playing for you alone, as before.
+  It asks again only when another player has come near the dock since.
+- With several of your docks playing, the click wheel and the music keys control the dock whose screen you opened
+  last; before, they always controlled the dock you started last.
+- Computer mode started from your own dock's screen shows players near the dock that you are listening to your own
+  music.
 
 ### Removed
 - The "iPod + dye" recipes: an iPod gets its colours from its frontplate, click wheel and centre button, which are
@@ -68,9 +77,12 @@
 - In Computer mode the fullscreen time bar no longer disappears after skipping 10 seconds or clicking the bar, when
   the app (such as Spotify on Windows) stops reporting the track's length for a while.
 - Next or Previous at a dock playing your shared files no longer restarts the song while the other songs are still
-  being uploaded; the song plays on and a message says why.
+  being uploaded; the song plays on and a message says why. The message stays 5 seconds and is no longer covered at
+  once by the upload progress line.
 - In another player's dock screen, the click wheel's play/pause and skip no longer wake up your own paused song; it
   says whose iPod it is instead.
+- Short messages at the top of the iPod's screen (such as "Added to Road trip" or whose iPod it is) stay 3 seconds
+  instead of 1.5, and one that is too long for the screen slides through once instead of being cut off.
 - Music that starts while the game's master volume is at 0 (such as taking a playing iPod out of a dock) no longer
   stays silent after the volume is turned up; it starts then.
 

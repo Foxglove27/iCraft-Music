@@ -412,6 +412,33 @@ public final class DockControl {
         }
     }
 
+    // the albums of shared lists on this player's other docks, kept while another dock is the one being controlled
+    private static final java.util.Map<GlobalPos, Meta> OTHER_ALBUMS = new java.util.HashMap<>();
+
+    /**
+     * The owner opened the screen of one of their docks while it plays (several of their docks can play at once):
+     * from now on the wheel, the remote keys and the HUD control that dock, until another one is opened or started.
+     * The other docks play on. A dock playing the owner's own unshared files is left to {@link IpodPlayer}.
+     */
+    public static void focus(GlobalPos dock, DockBlockEntity entity) {
+        Minecraft mc = Minecraft.getInstance();
+        if (dock.equals(lastDock) || mc.player == null || !entity.hasIpod() || !entity.isOwner(mc.player)) return;
+        DockPlayback pb = entity.getPlayback();
+        if (!(pb != null && pb.isPlaying() || entity.isExternalPlaying())) return;
+        if (lastIndex >= 0) { // the track of the dock that is left keeps its position
+            saveOrFinish(lastIndex, lastSeconds, lastLength);
+            lastIndex = -1;
+        }
+        if (lastDock != null && meta != null) OTHER_ALBUMS.put(lastDock, meta);
+        slideArmed = false;
+        prefetchMeta = null;
+        lastDock = dock;
+        meta = OTHER_ALBUMS.remove(dock);
+        if (meta != null && !metaMatches(entity)) meta = null;
+        if (meta == null) restoreAlbum(dock, entity);
+        LOGGER.info("Dock at {}: its screen was opened, so this is the dock the controls act on now", dock.pos().toShortString());
+    }
+
     /** Key of a dock in the saved albums file. */
     private static String albumKey(GlobalPos dock) {
         return dock.dimension().location() + "|" + dock.pos().getX() + "," + dock.pos().getY() + "," + dock.pos().getZ();
@@ -572,6 +599,7 @@ public final class DockControl {
         // 'meta' stays: after a relog the owner can go on with the same album; adopt() checks it belongs to the dock
         lastIndex = -1;
         lastDock = null;
+        OTHER_ALBUMS.clear();
         pendingDock = null;
         slideArmed = false;
         prefetchMeta = null;

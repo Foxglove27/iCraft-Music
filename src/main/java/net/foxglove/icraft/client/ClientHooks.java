@@ -43,8 +43,9 @@ public class ClientHooks {
         Level level = dock.getLevel();
         if (level == null) return;
         Player player = Minecraft.getInstance().player;
-        openScreen(dock.getIpod(), GlobalPos.of(level.dimension(), dock.getBlockPos()),
-                player != null && dock.canControl(player));
+        GlobalPos pos = GlobalPos.of(level.dimension(), dock.getBlockPos());
+        DockControl.focus(pos, dock); // one of the player's playing docks: the controls act on this one now
+        openScreen(dock.getIpod(), pos, player != null && dock.canControl(player));
     }
 
     private static void openScreen(ItemStack ipod, @Nullable GlobalPos dock, boolean dockOwner) {

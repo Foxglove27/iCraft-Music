@@ -83,6 +83,8 @@ public final class ComputerRemote {
     @Nullable
     private static volatile UUID ipod;            // the iPod that controls the app
     @Nullable
+    private static net.minecraft.core.GlobalPos dock; // the player's own dock it was started from (others see "own music" there)
+    @Nullable
     private static volatile String fixedId;       // the app picked on the Computer page, or the one started last (null = automatic)
     @Nullable
     private static volatile String lastPlayingId; // the app that played last (automatic choice when none plays)
@@ -160,11 +162,15 @@ public final class ComputerRemote {
 
     /**
      * Computer mode on: the iPod {@code ipodId} controls the app {@code appId} (the row clicked; it stays the chosen
-     * one until it closes). What the iPod plays stops first, and the player's dock too.
+     * one until it closes). What the iPod plays stops first, and the player's dock too. Started from the screen of
+     * the player's own dock ({@code fromDock}), that dock tells players near it that its owner listens to their own music.
      */
-    public static void activate(@Nullable UUID ipodId, String appId) {
+    public static void activate(@Nullable UUID ipodId, String appId, @Nullable net.minecraft.core.GlobalPos fromDock) {
         IpodPlayer.stop();
         if (DockControl.isActive()) DockControl.stop();
+        if (dock != null && !dock.equals(fromDock)) DockControl.setExternal(dock, false);
+        dock = fromDock;
+        if (dock != null) DockControl.setExternal(dock, true);
         ipod = ipodId;
         fixedId = appId;
         active = true;
@@ -191,6 +197,10 @@ public final class ComputerRemote {
 
     private static void end(boolean pause) {
         if (!active) return;
+        if (dock != null) { // the dock no longer shows "own music"
+            DockControl.setExternal(dock, false);
+            dock = null;
+        }
         LeaveOrder order = leaveOrderNow(pause);
         if (order != null && order.doesSomething()) {
             pendingLeave = order;

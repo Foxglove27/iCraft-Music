@@ -2,8 +2,11 @@ package net.foxglove.icraft.client;
 
 import net.foxglove.icraft.ClientConfig;
 import net.foxglove.icraft.iCraft;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.sounds.SoundSource;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -46,6 +49,23 @@ public class ClientEvents {
         net.foxglove.icraft.client.share.FileUploader.reset();
         DockControl.forgetWorld();
     }
+
+    // A message from the server above the hotbar: the upload line ("Sharing ... n%") must not cover it at once.
+    // "Still being uploaded" (FX3) is shown for 5 s instead of vanilla's 3, so it can be read (RT7).
+    @SubscribeEvent
+    public static void onSystemMessage(ClientChatReceivedEvent.System event) {
+        if (!event.isOverlay()) return;
+        net.foxglove.icraft.client.share.FileUploader.quietFor(STILL_UPLOADING_TICKS * 50L);
+        if (event.getMessage().getContents() instanceof TranslatableContents t
+                && t.getKey().equals("message.icraft_music.share.still_uploading")) {
+            event.setCanceled(true); // shown here instead, with a longer time
+            Minecraft mc = Minecraft.getInstance();
+            mc.gui.setOverlayMessage(event.getMessage(), false);
+            mc.gui.overlayMessageTime = STILL_UPLOADING_TICKS; // access transformer
+        }
+    }
+
+    private static final int STILL_UPLOADING_TICKS = 100;
 
     // While iCraft music plays for the player, the game's own background music (source MUSIC) is not started.
     // Cancelling the sound is enough: the music manager's own timer ends it and tries again later, so it comes

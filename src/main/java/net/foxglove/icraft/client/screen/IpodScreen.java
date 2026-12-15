@@ -295,7 +295,9 @@ public class IpodScreen extends Screen {
     // a short message in the header ("Added to Road trip") until 'flashUntil'
     private Component flashText = Component.empty();
     private long flashUntil;
-    private static final long FLASH_MS = 1500;
+    private long flashStart;
+    private static final long FLASH_MS = 3000;
+    private static final long FLASH_END_MS = 1000; // a message too long for the header slides once, then stays this long at its end
 
     // ---- Radio (B20): the stations from RadioStations, read when the fullscreen view's Radio panel opens ----
     private List<RadioStation> stations = List.of();
@@ -692,11 +694,6 @@ public class IpodScreen extends Screen {
         return playing ? name : null;
     }
 
-    // Opens a playlist on the iPod and plays it from the top (shuffle picks the first song when it is on)
-    void playPlaylist(PlaylistRow row) {
-        playPlaylistFrom(row, 0);
-    }
-
     // Opens a playlist on the iPod and plays it from one of its songs ('index' = the shown row)
     void playPlaylistFrom(PlaylistRow row, int index) {
         AlbumView view = playlistViewOf(row.name());
@@ -801,7 +798,7 @@ public class IpodScreen extends Screen {
     // An app in the fullscreen view's Computer panel (B21): this iPod controls it from now on (Computer mode on, the
     // iPod's own music stops)
     void pickComputerApp(MediaApp app) {
-        ComputerRemote.activate(ipodId, app.id());
+        ComputerRemote.activate(ipodId, app.id(), dockOwner ? dock : null); // at the player's own dock, others see it
     }
 
     // What the empty Computer panel says
@@ -1171,14 +1168,25 @@ public class IpodScreen extends Screen {
         String muted = mutedText();
         int iconX = searchIconX();
         int titleRoom = iconX - 3 - left;
-        if (Util.getMillis() < flashUntil) title = flashText; // "Added to ..." for a moment
+        boolean flashing = Util.getMillis() < flashUntil;
+        if (flashing) title = flashText; // "Added to ..." for a moment
         String shownTitle = (page == Page.SEARCH && !searchQuery.isEmpty() || page == Page.NAME) && Util.getMillis() >= flashUntil
                 ? this.font.plainSubstrByWidth(title.getString(), titleRoom, true) // the end of a long query or name
                 : fit(title.getString(), titleRoom);
         if (!muted.isEmpty()) {
             g.drawString(this.font, muted, right - 8 - this.font.width(muted), DISPLAY_Y + (HEADER_H - 8) / 2, headerText, wallpaperShown);
         }
-        g.drawString(this.font, shownTitle, left, DISPLAY_Y + (HEADER_H - 8) / 2, headerText, wallpaperShown);
+        int flashOverflow = flashing ? this.font.width(title.getString()) - titleRoom : 0;
+        if (flashOverflow > 0) {
+            // a message too wide for the header slides through it once (RT6), and stays until it has been read
+            flashUntil = Math.max(flashUntil, flashStart + Marquee.cycleMs(flashOverflow) + FLASH_END_MS);
+            Marquee.scissor(g, left, DISPLAY_Y, left + titleRoom, DISPLAY_Y + HEADER_H);
+            g.drawString(this.font, title.getString(), left - Marquee.offsetOnce(flashStart, flashOverflow),
+                    DISPLAY_Y + (HEADER_H - 8) / 2, headerText, wallpaperShown);
+            g.disableScissor();
+        } else {
+            g.drawString(this.font, shownTitle, left, DISPLAY_Y + (HEADER_H - 8) / 2, headerText, wallpaperShown);
+        }
         if (LibraryCache.get().scanning() && page != Page.TRACKS && page != Page.CHAPTERS && page != Page.SETTINGS
                 && page != Page.CONFIRM_RESET && page != Page.ACTIONS && page != Page.NAME) {
             // a library scan is running: animated dots after the title
@@ -1635,7 +1643,9 @@ public class IpodScreen extends Screen {
         playedActions = actions;
         lastPlayingSeen = selected;
         IpodPlayer.setQueueDock(dockOwner ? dock : null); // only the owner's files play through the dock
-        IpodPlayer.playQueue(actions, selected, page == Page.CHAPTERS);
+        List<DockControl.FileItem> items = open.tracks().stream().allMatch(t -> t.item() != null)
+                ? open.tracks().stream().map(Track::item).toList() : null; // own files: docking the iPod can share them
+        IpodPlayer.playQueue(actions, items, selected, page == Page.CHAPTERS);
     }
 
     // =====================================================================
@@ -1703,7 +1713,8 @@ public class IpodScreen extends Screen {
     // Shows a short message in the header for a moment
     private void flash(Component text) {
         flashText = text;
-        flashUntil = Util.getMillis() + FLASH_MS;
+        flashStart = Util.getMillis();
+        flashUntil = flashStart + FLASH_MS;
     }
 
     // The NAME page: 'start' is the name already in the box (renaming), 'button' the row's text, 'done' what

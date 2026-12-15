@@ -48,9 +48,15 @@ public final class FileUploader {
     private static FileChannel channel;
     private static long sent;
     private static long lastMessage;
+    private static long quietUntil;          // no progress line before this (a server message is being shown)
     private static boolean noticeShown;
 
     private FileUploader() {}
+
+    /** The server put a message above the hotbar: the progress line waits {@code ms} so it does not cover it. */
+    public static void quietFor(long ms) {
+        quietUntil = System.currentTimeMillis() + ms;
+    }
 
     /** Forgets the list (leaving a world, a lost connection). */
     public static void reset() {
@@ -169,7 +175,7 @@ public final class FileUploader {
                 sending = null;
             }
             long now = System.currentTimeMillis();
-            if (sending != null && !SILENT.contains(sending.hash()) && now - lastMessage > 1000) {
+            if (sending != null && !SILENT.contains(sending.hash()) && now - lastMessage > 1000 && now >= quietUntil) {
                 lastMessage = now;
                 message(Component.translatable("message.icraft_music.share.sharing", sending.title(), (int) (100 * sent / sending.size())));
             }

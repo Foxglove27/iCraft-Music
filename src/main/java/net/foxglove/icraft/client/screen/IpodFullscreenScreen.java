@@ -999,6 +999,8 @@ public class IpodFullscreenScreen extends Screen {
         return !resultsShown() && songsList() != null;
     }
 
+    private final Marquee.Line songLine = new Marquee.Line(); // the song under the mouse, when its title is too long
+
     private void showSongs(String playlist) {
         songsOf = playlist;
         songsScroll = 0;
@@ -1034,7 +1036,12 @@ public class IpodFullscreenScreen extends Screen {
             String album = fit(list.songAlbum(index).getString(), w / 3);
             int albumW = this.font.width(album);
             g.drawString(this.font, album, x + w - 3 - albumW, rowY + 2, index == hovered ? 0xFFFFFFFF : 0xFF888888, false);
-            g.drawString(this.font, fit(list.songName(index).getString(), w - 9 - albumW), x + 3, rowY + 2, 0xFFFFFFFF, false);
+            String name = list.songName(index).getString();
+            if (index == hovered) { // a long title under the mouse slides through its row
+                songLine.draw(g, this.font, name, x + 3, rowY + 2, w - 9 - albumW, 0xFFFFFFFF, false);
+            } else {
+                g.drawString(this.font, fit(name, w - 9 - albumW), x + 3, rowY + 2, 0xFFFFFFFF, false);
+            }
         }
     }
 
@@ -1211,13 +1218,9 @@ public class IpodFullscreenScreen extends Screen {
         return rows;
     }
 
-    // Show songs, Rename and Delete (Cancel first), for one of My playlists
+    // Rename and Delete (Cancel first), for one of My playlists (a left click shows its songs)
     private List<MenuRow> ownMenu(String playlist) {
         return List.of(
-                new MenuRow(text("playlist.show_songs"), () -> {
-                    showSongs(playlist);
-                    closeMenu();
-                }),
                 new MenuRow(text("playlist.rename"), () -> askName(playlist, name -> {
                     IpodScreen.NameResult result = parent.renamePlaylist(playlist, name);
                     if (result.ok() && playlist.equalsIgnoreCase(songsOf)) songsOf = SongPlaylists.cleanName(name);
@@ -1416,13 +1419,6 @@ public class IpodFullscreenScreen extends Screen {
         if (open) stations = parent.radioStations();
     }
 
-    // a playlist plays through the iPod screen behind this one (so the iPod is left on it, like a search result)
-    private void playOwn(int index) {
-        List<IpodScreen.PlaylistRow> rows = ownRows();
-        if (index < 0 || index >= rows.size()) return;
-        parent.playPlaylist(rows.get(index));
-    }
-
     private void toggleComputer() {
         boolean open = !computerOpen;
         closePanels();
@@ -1564,10 +1560,11 @@ public class IpodFullscreenScreen extends Screen {
             else if (list != null && songAt(mouseX, mouseY) >= 0) parent.playPlaylistFrom(list, songAt(mouseX, mouseY));
             return true;
         }
-        // 0b) one of the player's own playlists (left, centred; no other panel opens there)
+        // 0b) one of the player's own playlists (left, centred; no other panel opens there): its songs open first
         if (overOwn(mouseX, mouseY)) {
             closePanels();
-            playOwn(ownAt(mouseX, mouseY));
+            int index = ownAt(mouseX, mouseY);
+            if (index >= 0) showSongs(ownRows().get(index).name());
             return true;
         }
 
