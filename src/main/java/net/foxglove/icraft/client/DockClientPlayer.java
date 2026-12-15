@@ -2,14 +2,14 @@ package net.foxglove.icraft.client;
 
 import com.mojang.logging.LogUtils;
 import net.foxglove.icraft.block.DockBlockEntity;
-import net.foxglove.icraft.block.DockPlayback;
+import net.foxglove.icraft.engine.dock.DockPlayback;
 import net.foxglove.icraft.client.audio.AudioDecoders;
-import net.foxglove.icraft.client.audio.ChannelMode;
+import net.foxglove.icraft.engine.ChannelMode;
 import net.foxglove.icraft.client.audio.DiscAudio;
-import net.foxglove.icraft.client.radio.LiveRadio;
+import net.foxglove.icraft.engine.radio.LiveRadio;
 import net.foxglove.icraft.client.radio.RadioText;
 import net.foxglove.icraft.client.share.SharedFiles;
-import net.foxglove.icraft.net.share.QueueEntry;
+import net.foxglove.icraft.engine.share.QueueEntry;
 import java.nio.file.Path;
 import net.foxglove.icraft.client.audio.IpodSoundInstance;
 import net.foxglove.icraft.item.IpodItem;

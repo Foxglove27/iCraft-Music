@@ -1,9 +1,9 @@
 package net.foxglove.icraft.client;
 
-import net.foxglove.icraft.BassBoost;
+import net.foxglove.icraft.engine.BassBoost;
 import net.foxglove.icraft.ClientConfig;
-import net.foxglove.icraft.RepeatMode;
-import net.foxglove.icraft.WorldSounds;
+import net.foxglove.icraft.engine.RepeatMode;
+import net.foxglove.icraft.engine.WorldSounds;
 
 /** The iPod's Settings: shuffle, repeat, bass boost, world sounds and on/off switches (stereo speakers, game music, shared downloads, dock display, headphones, wallpaper, computer). Global (not per iPod); read from the config once and saved when the screen closes. */
 public class IpodSettings {

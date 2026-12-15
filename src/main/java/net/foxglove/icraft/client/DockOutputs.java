@@ -6,7 +6,7 @@ import net.foxglove.icraft.block.DockBlockEntity;
 import net.foxglove.icraft.block.ModBlocks;
 import net.foxglove.icraft.block.Multiblock;
 import net.foxglove.icraft.block.SpeakerBlock;
-import net.foxglove.icraft.client.audio.ChannelMode;
+import net.foxglove.icraft.engine.ChannelMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;

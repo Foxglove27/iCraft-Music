@@ -1,5 +1,12 @@
 package net.foxglove.icraft.client.computer;
 
+import net.foxglove.icraft.engine.computer.AppShortcuts;
+import net.foxglove.icraft.engine.computer.MediaApp;
+import net.foxglove.icraft.engine.computer.MediaRemote;
+import net.foxglove.icraft.engine.computer.MprisRemote;
+import net.foxglove.icraft.engine.computer.NowPlaying;
+import net.foxglove.icraft.engine.computer.Playlist;
+import net.foxglove.icraft.engine.computer.WindowsRemote;
 import com.mojang.logging.LogUtils;
 import net.foxglove.icraft.client.DockControl;
 import net.foxglove.icraft.client.IpodMute;

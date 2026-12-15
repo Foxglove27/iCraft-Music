@@ -1,5 +1,8 @@
 package net.foxglove.icraft;
 
+import net.foxglove.icraft.engine.BassBoost;
+import net.foxglove.icraft.engine.RepeatMode;
+import net.foxglove.icraft.engine.WorldSounds;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**

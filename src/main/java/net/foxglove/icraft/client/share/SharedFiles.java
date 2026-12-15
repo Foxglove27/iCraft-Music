@@ -1,13 +1,14 @@
 package net.foxglove.icraft.client.share;
 
+import net.foxglove.icraft.engine.share.LocalFileIndex;
 import com.mojang.logging.LogUtils;
 import net.foxglove.icraft.ClientConfig;
 import net.foxglove.icraft.ServerConfig;
 import net.foxglove.icraft.net.FileDataPayload;
 import net.foxglove.icraft.net.FileRequestPayload;
 import net.foxglove.icraft.net.FileStatusPayload;
-import net.foxglove.icraft.net.share.ChunkAssembler;
-import net.foxglove.icraft.net.share.QueueEntry;
+import net.foxglove.icraft.engine.share.ChunkAssembler;
+import net.foxglove.icraft.engine.share.QueueEntry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;

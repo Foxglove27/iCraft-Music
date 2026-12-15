@@ -2,7 +2,7 @@ package net.foxglove.icraft.client.audio;
 
 import com.mojang.logging.LogUtils;
 import net.foxglove.icraft.ClientConfig;
-import net.foxglove.icraft.client.audio.decode.Mp4File;
+import net.foxglove.icraft.engine.decode.Mp4File;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;

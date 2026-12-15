@@ -1,13 +1,14 @@
 package net.foxglove.icraft.client.audio;
 
-import net.foxglove.icraft.client.audio.decode.AacSource;
-import net.foxglove.icraft.client.audio.decode.AlacSource;
-import net.foxglove.icraft.client.audio.decode.Mp4File;
-import net.foxglove.icraft.client.audio.decode.FlacSource;
-import net.foxglove.icraft.client.audio.decode.Mp3Source;
-import net.foxglove.icraft.client.audio.decode.OggSource;
-import net.foxglove.icraft.client.audio.decode.PcmSource;
-import net.foxglove.icraft.client.audio.decode.WavSource;
+import net.foxglove.icraft.engine.ChannelMode;
+import net.foxglove.icraft.engine.decode.AacSource;
+import net.foxglove.icraft.engine.decode.AlacSource;
+import net.foxglove.icraft.engine.decode.Mp4File;
+import net.foxglove.icraft.engine.decode.FlacSource;
+import net.foxglove.icraft.engine.decode.Mp3Source;
+import net.foxglove.icraft.engine.decode.OggSource;
+import net.foxglove.icraft.engine.decode.PcmSource;
+import net.foxglove.icraft.engine.decode.WavSource;
 
 import java.io.IOException;
 import java.nio.file.Path;

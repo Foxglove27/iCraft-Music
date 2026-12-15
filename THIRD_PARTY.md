@@ -19,7 +19,7 @@ build of the same library; iCraft only uses its public `javazoom.jl.decoder` cla
 - Copied from: `de.sfuhrm:jaad:0.8.7` (Maven); it is no longer a separate dependency.
 - Licence: public domain
 - Only its AAC decoder (the `net.sourceforge.jaad.aac` packages) is copied into iCraft's source, in
-  `net.foxglove.icraft.client.audio.decode.jaad`; the MP4 container and chapter reading is done by iCraft's own
+  `net.foxglove.icraft.engine.decode.jaad`; the MP4 container and chapter reading is done by iCraft's own
   `Mp4File`. Changes: the package name, and two fixes in `syntax/ICStream.java`, each marked "iCraft fix" in the
   code: the random numbers of perceptual noise substitution (PNS), which made such parts of a file silent, and the
   largest allowed value 8191, which was missing from a lookup table and failed the frame.
@@ -58,7 +58,7 @@ build of the same library; iCraft only uses its public `javazoom.jl.decoder` cla
 
 - Five of its files (the decoder `AlacDecodeUtils`, its state `AlacFile`, and the small helpers `Defines`,
   `LeadingZeros` and `AlacDebug`) are copied into iCraft's source
-  (`net.foxglove.icraft.client.audio.decode.alac`) with their original headers (`AlacDebug` has none), changed only to live in iCraft's
+  (`net.foxglove.icraft.engine.decode.alac`) with their original headers (`AlacDebug` has none), changed only to live in iCraft's
   package and to read the codec configuration straight from the MP4 file. The library's own MP4 reader is not used.
   (The licence text above is the standard BSD 3-Clause text; the original `license.txt` was not available.)
 

@@ -1,7 +1,7 @@
 package net.foxglove.icraft.net;
 
 import net.foxglove.icraft.iCraft;
-import net.foxglove.icraft.net.share.QueueEntry;
+import net.foxglove.icraft.engine.share.QueueEntry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;

@@ -1,6 +1,6 @@
 package net.foxglove.icraft.client.screen;
 
-import net.foxglove.icraft.RepeatMode;
+import net.foxglove.icraft.engine.RepeatMode;
 import net.foxglove.icraft.client.IpodMute;
 import net.foxglove.icraft.client.IpodPlayer;
 import net.foxglove.icraft.client.IpodSettings;
@@ -10,10 +10,10 @@ import net.foxglove.icraft.client.audio.SongPlaylists;
 import net.foxglove.icraft.client.audio.Wallpaper;
 import net.foxglove.icraft.client.computer.ComputerCovers;
 import net.foxglove.icraft.client.computer.ComputerRemote;
-import net.foxglove.icraft.client.computer.MediaApp;
-import net.foxglove.icraft.client.computer.NowPlaying;
-import net.foxglove.icraft.client.computer.Playlist;
-import net.foxglove.icraft.client.radio.RadioStation;
+import net.foxglove.icraft.engine.computer.MediaApp;
+import net.foxglove.icraft.engine.computer.NowPlaying;
+import net.foxglove.icraft.engine.computer.Playlist;
+import net.foxglove.icraft.engine.radio.RadioStation;
 import net.foxglove.icraft.item.IpodColor;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;

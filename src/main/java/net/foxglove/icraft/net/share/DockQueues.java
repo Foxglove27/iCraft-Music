@@ -1,5 +1,6 @@
 package net.foxglove.icraft.net.share;
 
+import net.foxglove.icraft.engine.share.QueueEntry;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerPlayer;
 

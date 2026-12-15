@@ -1,5 +1,7 @@
 package net.foxglove.icraft.client.radio;
 
+import net.foxglove.icraft.engine.radio.LiveRadio;
+import net.foxglove.icraft.engine.radio.RadioException;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 

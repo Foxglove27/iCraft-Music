@@ -1,5 +1,6 @@
 package net.foxglove.icraft.client.audio;
 
+import net.foxglove.icraft.engine.ChannelMode;
 import com.mojang.logging.LogUtils;
 import net.foxglove.icraft.client.IpodVolume;
 import net.minecraft.Util;
@@ -231,11 +232,11 @@ public class IpodSoundInstance extends AbstractTickableSoundInstance {
     }
 
     /**
-     * A radio station (B20): one reader of a running {@link net.foxglove.icraft.client.radio.LiveRadio}, from a
+     * A radio station (B20): one reader of a running {@link net.foxglove.icraft.engine.radio.LiveRadio}, from a
      * speaker ({@code pos}, playing {@code channel}) or in the player's ears (null). {@code managed}: controlled by
      * IpodPlayer; false for the radio a dock plays for everybody.
      */
-    public static IpodSoundInstance forRadio(net.foxglove.icraft.client.radio.LiveRadio radio, @Nullable Vec3 pos,
+    public static IpodSoundInstance forRadio(net.foxglove.icraft.engine.radio.LiveRadio radio, @Nullable Vec3 pos,
                                              float volume, ChannelMode channel, boolean managed) {
         IpodSoundInstance sound = new IpodSoundInstance(borrowedEvent(), mode -> new PcmAudioStream(radio.openTap(), mode),
                 "radio " + radio.name(), managed, pos, volume, channel, () -> 0, -1);

@@ -1,5 +1,3 @@
-modLoader="javafml"
-loaderVersion="${loader_version_range}"
 license="${mod_license}"
 # where players report bugs (a top-level key, not part of the [[mods]] entry)
 issueTrackerURL="https://github.com/Foxglove27/iCraft-Music/issues"

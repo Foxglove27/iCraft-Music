@@ -2,11 +2,11 @@ package net.foxglove.icraft.client.share;
 
 import net.foxglove.icraft.ServerConfig;
 import net.foxglove.icraft.block.DockBlockEntity;
-import net.foxglove.icraft.block.DockPlayback;
+import net.foxglove.icraft.engine.dock.DockPlayback;
 import net.foxglove.icraft.net.FileChunkPayload;
 import net.foxglove.icraft.net.FileOfferPayload;
 import net.foxglove.icraft.net.FileStatusPayload;
-import net.foxglove.icraft.net.share.QueueEntry;
+import net.foxglove.icraft.engine.share.QueueEntry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 

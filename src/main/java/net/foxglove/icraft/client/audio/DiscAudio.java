@@ -1,8 +1,9 @@
 package net.foxglove.icraft.client.audio;
 
-import net.foxglove.icraft.client.audio.decode.OggSource;
-import net.foxglove.icraft.client.audio.decode.PcmSource;
-import net.foxglove.icraft.client.audio.decode.ReversedSource;
+import net.foxglove.icraft.engine.ChannelMode;
+import net.foxglove.icraft.engine.decode.OggSource;
+import net.foxglove.icraft.engine.decode.PcmSource;
+import net.foxglove.icraft.engine.decode.ReversedSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.sounds.SoundManager;

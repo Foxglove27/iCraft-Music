@@ -1,6 +1,7 @@
 package net.foxglove.icraft.client.audio;
 
-import net.foxglove.icraft.client.audio.decode.PcmSource;
+import net.foxglove.icraft.engine.ChannelMode;
+import net.foxglove.icraft.engine.decode.PcmSource;
 import net.minecraft.client.sounds.AudioStream;
 import com.mojang.logging.LogUtils;
 import org.lwjgl.BufferUtils;
@@ -28,7 +29,7 @@ public class PcmAudioStream implements AudioStream {
     private final AudioFormat format;
     private short[] scratch = new short[0];
     @org.jetbrains.annotations.Nullable
-    private net.foxglove.icraft.client.audio.decode.BassFilter bass; // null = no bass boost
+    private net.foxglove.icraft.engine.decode.BassFilter bass; // null = no bass boost
     // the first seconds, decoded in advance by preload(); handed out before anything new is decoded
     private final java.util.Queue<ByteBuffer> preloaded = new java.util.concurrent.ConcurrentLinkedQueue<>();
     @org.jetbrains.annotations.Nullable
@@ -133,7 +134,7 @@ public class PcmAudioStream implements AudioStream {
 
     /** Turns up the bass by {@code db} decibels (0 = off). Call before the first read. */
     public void setBassBoost(double db) {
-        bass = db > 0 ? new net.foxglove.icraft.client.audio.decode.BassFilter(db, source.sampleRate(), channels) : null;
+        bass = db > 0 ? new net.foxglove.icraft.engine.decode.BassFilter(db, source.sampleRate(), channels) : null;
     }
 
     /** Jumps to a sample frame of the file. Call before the first read (or when restarting). */

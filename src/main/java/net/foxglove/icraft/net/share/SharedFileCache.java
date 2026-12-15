@@ -1,5 +1,6 @@
 package net.foxglove.icraft.net.share;
 
+import net.foxglove.icraft.engine.share.CachePolicy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;

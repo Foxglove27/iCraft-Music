@@ -1,5 +1,6 @@
 package net.foxglove.icraft.net;
 
+import net.foxglove.icraft.engine.radio.RadioAddress;
 import net.foxglove.icraft.iCraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;

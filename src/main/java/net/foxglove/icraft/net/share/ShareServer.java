@@ -1,5 +1,9 @@
 package net.foxglove.icraft.net.share;
 
+import net.foxglove.icraft.engine.share.ChunkAssembler;
+import net.foxglove.icraft.engine.share.PrivateAddress;
+import net.foxglove.icraft.engine.share.QueueEntry;
+import net.foxglove.icraft.engine.share.UploadSession;
 import com.mojang.logging.LogUtils;
 import net.foxglove.icraft.ServerConfig;
 import net.foxglove.icraft.iCraft;
