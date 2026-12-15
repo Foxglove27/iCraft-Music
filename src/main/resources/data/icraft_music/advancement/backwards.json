@@ -1,0 +1,24 @@
+{
+  "parent": "icraft_music:docked",
+  "display": {
+    "icon": {
+      "id": "icraft_music:rainbow_speaker"
+    },
+    "title": {
+      "translate": "advancements.icraft_music.backwards.title"
+    },
+    "description": {
+      "translate": "advancements.icraft_music.backwards.description"
+    },
+    "frame": "challenge",
+    "hidden": true
+  },
+  "criteria": {
+    "crafted": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "icraft_music:rainbow_speaker"
+      }
+    }
+  }
+}

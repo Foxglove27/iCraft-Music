@@ -510,7 +510,7 @@ public class DockBlockEntity extends BlockEntity {
 
     // A single slot needs its speaker; a multiblock slot needs its whole 2x4 wall, still with the same corner
     private boolean isValid(Level level, Slot slot) {
-        if (!slot.multiblock()) return level.getBlockState(slot.anchor()).is(ModBlocks.SPEAKER.get());
+        if (!slot.multiblock()) return level.getBlockState(slot.anchor()).getBlock() instanceof SpeakerBlock;
         Multiblock.Result big = Multiblock.find(level, slot.anchor());
         return big != null && big.anchor().equals(slot.anchor());
     }

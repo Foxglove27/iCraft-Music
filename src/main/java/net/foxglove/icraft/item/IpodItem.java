@@ -3,6 +3,7 @@ package net.foxglove.icraft.item;
 import net.foxglove.icraft.advancement.ModAdvancements;
 import net.foxglove.icraft.block.DockBlockEntity;
 import net.foxglove.icraft.block.ModBlocks;
+import net.foxglove.icraft.block.SpeakerBlock;
 import net.foxglove.icraft.block.Multiblock;
 import net.foxglove.icraft.client.ClientHooks;
 import net.minecraft.core.BlockPos;
@@ -218,7 +219,7 @@ public class IpodItem extends Item {
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
 
-        if (level.getBlockState(pos).is(ModBlocks.SPEAKER.get())) {
+        if (level.getBlockState(pos).getBlock() instanceof SpeakerBlock) { // the normal and the rainbow speaker
             if (!level.isClientSide() && player != null) {
                 toggleSpeaker(level, pos, ipod, player);
             }

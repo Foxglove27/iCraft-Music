@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "icraft_music:block/rainbow_speaker"
+    },
+    "facing=east": {
+      "model": "icraft_music:block/rainbow_speaker",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "icraft_music:block/rainbow_speaker",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "icraft_music:block/rainbow_speaker",
+      "y": 270
+    }
+  }
+}

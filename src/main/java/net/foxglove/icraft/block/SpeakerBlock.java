@@ -4,14 +4,18 @@ import com.mojang.serialization.MapCodec;
 import net.foxglove.icraft.advancement.ModAdvancements;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
@@ -22,6 +26,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 public class SpeakerBlock extends HorizontalDirectionalBlock {
     // (FACING comes from HorizontalDirectionalBlock)
     private static final int ROW_TICKS = 3;                          // delay between two rows of the formed animation
@@ -31,6 +37,14 @@ public class SpeakerBlock extends HorizontalDirectionalBlock {
     public SpeakerBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    // The normal speaker's tooltip carries the hint to the secret rainbow speaker (B38)
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        if (this == ModBlocks.SPEAKER.get()) {
+            tooltip.add(Component.translatable("tooltip.icraft_music.speaker.hint").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        }
     }
 
     @Override

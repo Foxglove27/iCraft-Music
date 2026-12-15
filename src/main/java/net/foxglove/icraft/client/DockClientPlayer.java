@@ -411,7 +411,7 @@ public final class DockClientPlayer {
         }
         List<IpodSoundInstance> speakers = new ArrayList<>();
         for (DockOutputs.Output o : s.outputs) {
-            IpodSoundInstance sound = IpodSoundInstance.forDock(mode -> DiscAudio.open(path, mode),
+            IpodSoundInstance sound = IpodSoundInstance.forDock(mode -> DiscAudio.open(path, mode, o.reversed()),
                     path.toString(), o.pos(), o.volume(), o.channel(), start);
             sound.setIpod(dock.getIpod().get(ModDataComponents.IPOD_ID.get()));
             s.sounds.add(sound);

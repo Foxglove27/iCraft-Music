@@ -5,6 +5,7 @@ import net.foxglove.icraft.block.DockBlock;
 import net.foxglove.icraft.block.DockBlockEntity;
 import net.foxglove.icraft.block.ModBlocks;
 import net.foxglove.icraft.block.Multiblock;
+import net.foxglove.icraft.block.SpeakerBlock;
 import net.foxglove.icraft.client.audio.ChannelMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,16 +26,18 @@ public final class DockOutputs {
 
     /**
      * One place the sound comes from: a single speaker or a multiblock. 'top' is where the music notes rise.
-     * 'channel' is the part of a stereo track it plays (left, right or both mixed).
+     * 'channel' is the part of a stereo track it plays (left, right or both mixed). 'reversed' = a rainbow speaker,
+     * which plays music discs backwards (B38).
      */
-    public record Output(BlockPos anchor, boolean multiblock, Vec3 pos, Vec3 top, float volume, ChannelMode channel) {
+    public record Output(BlockPos anchor, boolean multiblock, Vec3 pos, Vec3 top, float volume, ChannelMode channel,
+                         boolean reversed) {
         /** How far (in blocks) this speaker can be heard. */
         public double range() {
             return Math.max(volume, 1.0F) * 16.0;
         }
 
         Output withChannel(ChannelMode newChannel) {
-            return new Output(anchor, multiblock, pos, top, volume, newChannel);
+            return new Output(anchor, multiblock, pos, top, volume, newChannel, reversed);
         }
     }
 
@@ -66,17 +69,18 @@ public final class DockOutputs {
             if (slot.multiblock()) {
                 Multiblock.Result big = Multiblock.find(level, anchor);
                 if (big != null && big.anchor().equals(anchor)) {
-                    outputs.add(new Output(anchor, true, big.center(), big.top(), SPEAKER_VOLUME * 2, ChannelMode.MIX));
+                    outputs.add(new Output(anchor, true, big.center(), big.top(), SPEAKER_VOLUME * 2, ChannelMode.MIX, false));
                 }
-            } else if (level.getBlockState(anchor).is(ModBlocks.SPEAKER.get())) {
+            } else if (level.getBlockState(anchor).getBlock() instanceof SpeakerBlock) {
                 Vec3 center = Vec3.atCenterOf(anchor);
-                outputs.add(new Output(anchor, false, center, center.add(0, 0.5, 0), SPEAKER_VOLUME, ChannelMode.MIX));
+                boolean rainbow = level.getBlockState(anchor).is(ModBlocks.RAINBOW_SPEAKER.get());
+                outputs.add(new Output(anchor, false, center, center.add(0, 0.5, 0), SPEAKER_VOLUME, ChannelMode.MIX, rainbow));
             }
         }
         if (outputs.isEmpty()) {
             BlockPos pos = dock.getBlockPos();
             Vec3 center = Vec3.atCenterOf(pos);
-            outputs.add(new Output(pos, false, center, center.add(0, 0.5, 0), DockBlockEntity.DOCK_VOLUME, ChannelMode.MIX));
+            outputs.add(new Output(pos, false, center, center.add(0, 0.5, 0), DockBlockEntity.DOCK_VOLUME, ChannelMode.MIX, false));
         }
         return assignChannels(dock, outputs);
     }

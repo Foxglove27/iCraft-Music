@@ -1,6 +1,8 @@
 package net.foxglove.icraft.client.audio;
 
 import net.foxglove.icraft.client.audio.decode.OggSource;
+import net.foxglove.icraft.client.audio.decode.PcmSource;
+import net.foxglove.icraft.client.audio.decode.ReversedSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.sounds.SoundManager;
@@ -37,6 +39,11 @@ public final class DiscAudio {
 
     /** Opens the audio file found by {@link #resolve}. Can run on any thread. */
     public static PcmAudioStream open(ResourceLocation path, ChannelMode mode) throws IOException {
+        return open(path, mode, false);
+    }
+
+    /** Like {@link #open(ResourceLocation, ChannelMode)}; {@code reversed} plays it backwards (a rainbow speaker, B38). */
+    public static PcmAudioStream open(ResourceLocation path, ChannelMode mode, boolean reversed) throws IOException {
         Resource resource = Minecraft.getInstance().getResourceManager().getResource(path)
                 .orElseThrow(() -> new IOException("Sound file not found: " + path));
         byte[] data;
@@ -45,6 +52,15 @@ public final class DiscAudio {
         }
         ByteBuffer direct = BufferUtils.createByteBuffer(data.length);
         direct.put(data).flip();
-        return new PcmAudioStream(new OggSource(direct, path.toString()), mode);
+        PcmSource source = new OggSource(direct, path.toString());
+        if (reversed) {
+            try {
+                source = new ReversedSource(source);
+            } catch (IOException e) {
+                source.close();
+                throw e;
+            }
+        }
+        return new PcmAudioStream(source, mode);
     }
 }
