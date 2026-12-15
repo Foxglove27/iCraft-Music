@@ -7,7 +7,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Sent by the player who owns a dock to play a radio station there (B20). Only the station's name and address go
@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public record DockRadioPayload(BlockPos pos, String name, String url) implements CustomPacketPayload {
     public static final Type<DockRadioPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "dock_radio"));
+            new Type<>(Identifier.fromNamespaceAndPath(iCraft.MOD_ID, "dock_radio"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DockRadioPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, DockRadioPayload::pos,

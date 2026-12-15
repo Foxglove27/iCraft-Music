@@ -5,7 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Sent by a player's client when music starts or stops playing on them (B18): {@code color} is the ordinal of the
@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public record ListeningPayload(int color) implements CustomPacketPayload {
     public static final Type<ListeningPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "listening"));
+            new Type<>(Identifier.fromNamespaceAndPath(iCraft.MOD_ID, "listening"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ListeningPayload> STREAM_CODEC =
             StreamCodec.composite(ByteBufCodecs.VAR_INT, ListeningPayload::color, ListeningPayload::new);

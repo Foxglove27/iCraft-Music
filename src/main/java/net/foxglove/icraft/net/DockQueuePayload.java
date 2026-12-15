@@ -7,7 +7,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
@@ -20,7 +20,7 @@ public record DockQueuePayload(BlockPos pos, int startIndex, int startOffsetTick
     public static final int MAX_ENTRIES = 100;
 
     public static final Type<DockQueuePayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "dock_queue"));
+            new Type<>(Identifier.fromNamespaceAndPath(iCraft.MOD_ID, "dock_queue"));
 
     private static final StreamCodec<RegistryFriendlyByteBuf, QueueEntry> ENTRY_CODEC = StreamCodec.of(
             (buf, e) -> {

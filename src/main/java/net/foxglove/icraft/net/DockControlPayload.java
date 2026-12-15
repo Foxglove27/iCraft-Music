@@ -6,7 +6,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Sent by the player who owns a dock to change what it plays. The server checks everything (see
@@ -25,7 +25,7 @@ public record DockControlPayload(BlockPos pos, int action, int arg, boolean shuf
     public static final int EXTERNAL = 8;
 
     public static final Type<DockControlPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "dock_control"));
+            new Type<>(Identifier.fromNamespaceAndPath(iCraft.MOD_ID, "dock_control"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DockControlPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, DockControlPayload::pos,

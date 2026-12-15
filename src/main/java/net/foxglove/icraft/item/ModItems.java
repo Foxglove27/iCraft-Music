@@ -2,8 +2,8 @@ package net.foxglove.icraft.item;
 
 import net.foxglove.icraft.iCraft;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.item.Rarity;
@@ -73,7 +73,7 @@ public class ModItems {
 
     // a jukebox song of data/icraft_music/jukebox_song/
     private static ResourceKey<JukeboxSong> song(String name) {
-        return ResourceKey.create(Registries.JUKEBOX_SONG, ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, name));
+        return ResourceKey.create(Registries.JUKEBOX_SONG, Identifier.fromNamespaceAndPath(iCraft.MOD_ID, name));
     }
 
     public static void register(IEventBus eventBus) {

@@ -5,7 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * The server's answer about a file. HAVE: the server has it. SEND: go ahead and upload. REFUSED: no, see
@@ -18,7 +18,7 @@ public record FileStatusPayload(String hash, int status, String reason) implemen
     public static final int NOT_YET = 3;
 
     public static final Type<FileStatusPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "file_status"));
+            new Type<>(Identifier.fromNamespaceAndPath(iCraft.MOD_ID, "file_status"));
     public static final StreamCodec<RegistryFriendlyByteBuf, FileStatusPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.stringUtf8(64), FileStatusPayload::hash,
             ByteBufCodecs.VAR_INT, FileStatusPayload::status,
