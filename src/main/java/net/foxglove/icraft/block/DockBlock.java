@@ -11,7 +11,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.foxglove.icraft.advancement.ModAdvancements;
 import net.minecraft.server.level.ServerPlayer;
@@ -116,13 +115,13 @@ public class DockBlock extends BaseEntityBlock {
 
     // An iPod in hand: dock it (sneaking never gets here; that is handled by IpodItem.useOn)
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(stack.getItem() instanceof IpodItem)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         if (!(level.getBlockEntity(pos) instanceof DockBlockEntity dock)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
 
         if (level.isClientSide() && !dock.hasIpod()) {
@@ -142,7 +141,7 @@ public class DockBlock extends BaseEntityBlock {
                 player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.docked"));
             }
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     // Empty hand: open the docked iPod; sneaking: take it out
@@ -155,7 +154,7 @@ public class DockBlock extends BaseEntityBlock {
             if (!level.isClientSide()) {
                 player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.empty"));
             }
-            return InteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
         dock.claimIfUnowned(player); // a dock filled by an older version belongs to whoever uses it first
 
@@ -165,7 +164,7 @@ public class DockBlock extends BaseEntityBlock {
             }
             if (!level.isClientSide()) {
                 if (dock.canManage(player)) { // only the owner
-                    if (askBeforeTaking(level, pos, dock, player)) return InteractionResult.sidedSuccess(false);
+                    if (askBeforeTaking(level, pos, dock, player)) return InteractionResult.CONSUME;
                     player.getInventory().placeItemBackInInventory(dock.takeIpod());
                     player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.taken"));
                 } else {
@@ -175,7 +174,7 @@ public class DockBlock extends BaseEntityBlock {
         } else if (level.isClientSide()) {
             ClientHooks.openDockScreen(dock);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     /**

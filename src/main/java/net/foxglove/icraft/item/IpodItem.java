@@ -13,7 +13,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
@@ -106,7 +105,7 @@ public class IpodItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
 
         if (level.isClientSide()) {
@@ -116,7 +115,7 @@ public class IpodItem extends Item {
         } else if (player.isShiftKeyDown()) {
             loadAllDiscs(player, stack);
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     /**
@@ -216,14 +215,14 @@ public class IpodItem extends Item {
                 ipod.set(ModDataComponents.LINKED_DOCK.get(), GlobalPos.of(level.dimension(), pos));
                 player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.linked"));
             }
-            return InteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
 
         if (level.getBlockState(pos).getBlock() instanceof SpeakerBlock) { // the normal and the rainbow speaker
             if (!level.isClientSide() && player != null) {
                 toggleSpeaker(level, pos, ipod, player);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS; // other blocks fall through to use() and open the GUI
     }
