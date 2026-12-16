@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -46,7 +46,7 @@ import java.util.UUID;
  */
 public class DockBlock extends BaseEntityBlock {
     public static final MapCodec<DockBlock> CODEC = simpleCodec(DockBlock::new);
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 10, 15);
 
     /** How long (ticks) a player has to repeat the take-out click when others are listening. */
@@ -214,7 +214,7 @@ public class DockBlock extends BaseEntityBlock {
     // The last step of breaking by a player, on the client and the server, in survival and creative. Creative players
     // break blocks at once without any progress, so this is what stops them; false = the block stays.
     @Override
-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest,
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack toolStack, boolean willHarvest,
                                        net.minecraft.world.level.material.FluidState fluid) {
         if (isProtectedFrom(level, pos, player)) {
             if (!level.isClientSide() && level.getBlockEntity(pos) instanceof DockBlockEntity dock) {
@@ -222,7 +222,7 @@ public class DockBlock extends BaseEntityBlock {
             }
             return false;
         }
-        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        return super.onDestroyedByPlayer(state, level, pos, player, toolStack, willHarvest, fluid);
     }
 
     private static boolean isProtectedFrom(BlockGetter level, BlockPos pos, Player player) {
