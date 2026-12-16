@@ -22,8 +22,9 @@ public class ModItems {
 
     static {
         for (IpodColor color : IpodColor.values()) {
-            IPODS.put(color, ITEMS.register(color.itemName(),
-                    () -> new IpodItem(new Item.Properties().stacksTo(1), color)));
+            IPODS.put(color, ITEMS.registerItem(color.itemName(),
+                    props -> new IpodItem(props, color),
+                    () -> new Item.Properties().stacksTo(1)));
         }
     }
 
@@ -31,8 +32,9 @@ public class ModItems {
     public static final DeferredItem<IpodItem> IPOD = IPODS.get(IpodColor.WHITE);
 
     // The book that explains the mod
-    public static final DeferredItem<ManualItem> MANUAL = ITEMS.register("manual",
-            () -> new ManualItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<ManualItem> MANUAL = ITEMS.registerItem("manual",
+            ManualItem::new,
+            () -> new Item.Properties().stacksTo(1));
 
     // The front of an iPod, a crafting part (B26): one per colour, tinted with the colour's dye in the model
     public static final Map<IpodColor, DeferredItem<Item>> FRONTPLATES = new EnumMap<>(IpodColor.class);
@@ -67,9 +69,9 @@ public class ModItems {
     // advancement icraft_music:first_ipod); the second is a hidden easter egg (advancement icraft_music:dudududuu),
     // in no creative tab and hidden from recipe viewers (tag c:hidden_from_recipe_viewers).
     public static final DeferredItem<Item> MUSIC_DISC_PRPRPR = ITEMS.registerItem("music_disc_prprpr", Item::new,
-            new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(song("prprpr")));
+            () -> new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(song("prprpr")));
     public static final DeferredItem<Item> MUSIC_DISC_DUDUDUDUU = ITEMS.registerItem("music_disc_dudududuu", Item::new,
-            new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).jukeboxPlayable(song("dudududuu")));
+            () -> new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).jukeboxPlayable(song("dudududuu")));
 
     // a jukebox song of data/icraft_music/jukebox_song/
     private static ResourceKey<JukeboxSong> song(String name) {

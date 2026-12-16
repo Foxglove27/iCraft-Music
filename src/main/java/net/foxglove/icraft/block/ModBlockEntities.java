@@ -13,7 +13,7 @@ public class ModBlockEntities {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, iCraft.MOD_ID);
 
     public static final Supplier<BlockEntityType<DockBlockEntity>> DOCK = BLOCK_ENTITIES.register("dock",
-            () -> BlockEntityType.Builder.of(DockBlockEntity::new, ModBlocks.DOCK.get()).build(null));
+            () -> new BlockEntityType<>(DockBlockEntity::new,ModBlocks.DOCK.get()));
 
     public static void register(IEventBus eventBus) {
         BLOCK_ENTITIES.register(eventBus);
