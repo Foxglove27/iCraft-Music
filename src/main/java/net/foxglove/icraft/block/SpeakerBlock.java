@@ -4,29 +4,23 @@ import com.mojang.serialization.MapCodec;
 import net.foxglove.icraft.advancement.ModAdvancements;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class SpeakerBlock extends HorizontalDirectionalBlock {
     // (FACING comes from HorizontalDirectionalBlock)
@@ -37,14 +31,6 @@ public class SpeakerBlock extends HorizontalDirectionalBlock {
     public SpeakerBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
-    }
-
-    // The normal speaker's tooltip carries the hint to the secret rainbow speaker (B38)
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        if (this == ModBlocks.SPEAKER.get()) {
-            tooltip.add(Component.translatable("tooltip.icraft_music.speaker.hint").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
-        }
     }
 
     @Override
@@ -107,7 +93,7 @@ public class SpeakerBlock extends HorizontalDirectionalBlock {
         double z = pos.getZ() + 0.5 + facing.getStepZ() * 0.55;
 
         level.sendParticles(ParticleTypes.NOTE, x, y + 0.3, z, 1, 0.2, 0.1, 0.2, 1.0);
-        level.sendParticles(ParticleTypes.END_ROD, x, y, z, 6, 0.25, 0.25, 0.25, 0.02);
+        level.sendParticles(ParticleTypes.END_ROD, x, y, z, 6, 0.25, 0.25,0.25, 0.02);
 
         float pitch = (float) Math.pow(2, CHIME_SEMITONES[Math.min(row, CHIME_SEMITONES.length - 1)] / 12.0);
         level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.9F, pitch);
