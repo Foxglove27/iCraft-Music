@@ -20,6 +20,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -514,6 +515,15 @@ public class DockBlockEntity extends BlockEntity {
         if (!slot.multiblock()) return level.getBlockState(slot.anchor()).getBlock() instanceof SpeakerBlock;
         Multiblock.Result big = Multiblock.find(level, slot.anchor());
         return big != null && big.anchor().equals(slot.anchor());
+    }
+
+    // Breaking the dock gives the iPod back (server side, just before the block entity is removed)
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level != null && hasIpod()) {
+            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, ipod);
+        }
     }
 
     @Override

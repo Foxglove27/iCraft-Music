@@ -120,28 +120,26 @@ public class SpeakerBlock extends HorizontalDirectionalBlock {
     // A complete wall that loses a block "breaks": a low flat note and a puff of smoke from all 8 blocks.
     // (Explosions remove blocks one by one; only the first removal still sees a complete wall.)
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!level.isClientSide() && !state.is(newState.getBlock()) && level instanceof ServerLevel server) {
-            Multiblock.Result big = Multiblock.findAssuming(level, pos, state);
-            if (big != null && !wallRemains(level, big, pos)) {
-                Direction facing = state.getValue(FACING);
-                for (int x = 0; x < Multiblock.WIDTH; x++) {
-                    for (int y = 0; y < Multiblock.HEIGHT; y++) {
-                        BlockPos p = big.anchor().above(y);
-                        p = big.axis() == Direction.Axis.X ? p.east(x) : p.south(x);
-                        server.sendParticles(ParticleTypes.SMOKE, p.getX() + 0.5 + facing.getStepX() * 0.55, p.getY() + 0.5,
-                                p.getZ() + 0.5 + facing.getStepZ() * 0.55, 5, 0.2, 0.2, 0.2, 0.02);
-                        server.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5,
-                                2, 0.4, 0.4, 0.4, 0.1);
-                    }
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        Multiblock.Result big = Multiblock.findAssuming(level, pos, state);
+        if (big != null && !wallRemains(level, big, pos)) {
+            Direction facing = state.getValue(FACING);
+            for (int x = 0; x < Multiblock.WIDTH; x++) {
+                for (int y = 0; y < Multiblock.HEIGHT; y++) {
+                    BlockPos p = big.anchor().above(y);
+                    p = big.axis() == Direction.Axis.X ? p.east(x) : p.south(x);
+                    level.sendParticles(ParticleTypes.SMOKE, p.getX() + 0.5 + facing.getStepX() * 0.55, p.getY() + 0.5,
+                            p.getZ() + 0.5 + facing.getStepZ() * 0.55, 5, 0.2, 0.2, 0.2, 0.02);
+                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5,
+                            2, 0.4, 0.4, 0.4, 0.1);
                 }
-                server.playSound(null, BlockPos.containing(big.center()), SoundEvents.NOTE_BLOCK_BASS.value(),
-                        SoundSource.BLOCKS, 1.0F, 0.5F);
-                server.playSound(null, BlockPos.containing(big.center()), SoundEvents.NOTE_BLOCK_CHIME.value(),
-                        SoundSource.BLOCKS, 0.6F, 0.6F);
             }
+            level.playSound(null, BlockPos.containing(big.center()), SoundEvents.NOTE_BLOCK_BASS.value(),
+                    SoundSource.BLOCKS, 1.0F, 0.5F);
+            level.playSound(null, BlockPos.containing(big.center()), SoundEvents.NOTE_BLOCK_CHIME.value(),
+                    SoundSource.BLOCKS, 0.6F, 0.6F);
         }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }
 
     // True if the other blocks of this wall still form a complete wall without the removed block (a wall with

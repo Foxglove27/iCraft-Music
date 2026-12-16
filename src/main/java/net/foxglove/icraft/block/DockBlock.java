@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -227,14 +226,5 @@ public class DockBlock extends BaseEntityBlock {
 
     private static boolean isProtectedFrom(BlockGetter level, BlockPos pos, Player player) {
         return level.getBlockEntity(pos) instanceof DockBlockEntity dock && dock.hasIpod() && !dock.canManage(player);
-    }
-
-    // Breaking the dock gives the iPod back
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof DockBlockEntity dock && dock.hasIpod()) {
-            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, dock.getIpod());
-        }
-        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }
