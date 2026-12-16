@@ -131,7 +131,7 @@ public class DockBlock extends BaseEntityBlock {
         }
         if (!level.isClientSide()) {
             if (dock.hasIpod()) {
-                player.displayClientMessage(Component.translatable("message.icraft_music.dock.full"), true);
+                player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.full"));
             } else {
                 ItemStack docked = stack.split(1);
                 if (!docked.has(ModDataComponents.IPOD_ID.get())) { // a fresh iPod has no ID before it was in an inventory
@@ -139,7 +139,7 @@ public class DockBlock extends BaseEntityBlock {
                 }
                 dock.setIpod(docked, player);
                 if (player instanceof ServerPlayer serverPlayer) ModAdvancements.award(serverPlayer, "docked");
-                player.displayClientMessage(Component.translatable("message.icraft_music.dock.docked"), true);
+                player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.docked"));
             }
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide());
@@ -153,7 +153,7 @@ public class DockBlock extends BaseEntityBlock {
 
         if (!dock.hasIpod()) {
             if (!level.isClientSide()) {
-                player.displayClientMessage(Component.translatable("message.icraft_music.dock.empty"), true);
+                player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.empty"));
             }
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
@@ -167,9 +167,9 @@ public class DockBlock extends BaseEntityBlock {
                 if (dock.canManage(player)) { // only the owner
                     if (askBeforeTaking(level, pos, dock, player)) return InteractionResult.sidedSuccess(false);
                     player.getInventory().placeItemBackInInventory(dock.takeIpod());
-                    player.displayClientMessage(Component.translatable("message.icraft_music.dock.taken"), true);
+                    player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.taken"));
                 } else {
-                    player.displayClientMessage(Component.translatable("message.icraft_music.dock.not_yours", dock.getOwnerName()), true);
+                    player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.not_yours", dock.getOwnerName()));
                 }
             }
         } else if (level.isClientSide()) {
@@ -188,8 +188,8 @@ public class DockBlock extends BaseEntityBlock {
         if (listeners == 0) return false;
         if (pending != null && pending.pos().equals(pos) && level.getGameTime() - pending.time() <= CONFIRM_TICKS) return false;
         PENDING_TAKE.put(player.getUUID(), new PendingTake(pos.immutable(), level.getGameTime()));
-        player.displayClientMessage(Component.translatable(listeners == 1 ? "message.icraft_music.dock.confirm_take.one"
-                : "message.icraft_music.dock.confirm_take.many", listeners), true);
+        player.sendOverlayMessage(Component.translatable(listeners == 1 ? "message.icraft_music.dock.confirm_take.one"
+                : "message.icraft_music.dock.confirm_take.many", listeners));
         return true;
     }
 
@@ -207,7 +207,7 @@ public class DockBlock extends BaseEntityBlock {
     protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
         if (!level.isClientSide() && isProtectedFrom(level, pos, player)
                 && level.getBlockEntity(pos) instanceof DockBlockEntity dock) {
-            player.displayClientMessage(Component.translatable("message.icraft_music.dock.not_yours", dock.getOwnerName()), true);
+            player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.not_yours", dock.getOwnerName()));
         }
         super.attack(state, level, pos, player);
     }
@@ -219,7 +219,7 @@ public class DockBlock extends BaseEntityBlock {
                                        net.minecraft.world.level.material.FluidState fluid) {
         if (isProtectedFrom(level, pos, player)) {
             if (!level.isClientSide() && level.getBlockEntity(pos) instanceof DockBlockEntity dock) {
-                player.displayClientMessage(Component.translatable("message.icraft_music.dock.not_yours", dock.getOwnerName()), true);
+                player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.not_yours", dock.getOwnerName()));
             }
             return false;
         }

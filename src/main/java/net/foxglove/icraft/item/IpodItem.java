@@ -127,7 +127,7 @@ public class IpodItem extends Item {
     public static void loadAllDiscs(Player player, ItemStack ipod) {
         List<ItemStack> discs = getDiscs(ipod);
         if (discs.size() >= MAX_DISCS) {
-            player.displayClientMessage(Component.translatable("message.icraft_music.ipod.ipod_full", MAX_DISCS), true);
+            player.sendOverlayMessage(Component.translatable("message.icraft_music.ipod.ipod_full", MAX_DISCS));
             return;
         }
         List<ItemStack> sources = new ArrayList<>(player.getInventory().items);
@@ -146,14 +146,14 @@ public class IpodItem extends Item {
             }
         }
         if (loaded == 0) {
-            player.displayClientMessage(Component.translatable("message.icraft_music.ipod.no_discs"), true);
+            player.sendOverlayMessage(Component.translatable("message.icraft_music.ipod.no_discs"));
             return;
         }
         setDiscs(ipod, discs);
         fullHouse(player, discs.size());
-        player.displayClientMessage(Component.translatable(left
+        player.sendOverlayMessage(Component.translatable(left
                 ? "message.icraft_music.ipod.discs_loaded_full" : "message.icraft_music.ipod.discs_loaded",
-                loaded, discs.size(), MAX_DISCS), true);
+                loaded, discs.size(), MAX_DISCS));
     }
 
     // An iPod that has just been filled with MAX_DISCS discs: the advancement "Full House" (B36, server side only)
@@ -214,7 +214,7 @@ public class IpodItem extends Item {
         if (level.getBlockState(pos).is(ModBlocks.DOCK.get()) && player != null && player.isShiftKeyDown()) {
             if (!level.isClientSide()) {
                 ipod.set(ModDataComponents.LINKED_DOCK.get(), GlobalPos.of(level.dimension(), pos));
-                player.displayClientMessage(Component.translatable("message.icraft_music.dock.linked"), true);
+                player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.linked"));
             }
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
@@ -231,12 +231,12 @@ public class IpodItem extends Item {
     private static void toggleSpeaker(Level level, BlockPos clicked, ItemStack ipod, Player player) {
         GlobalPos dockPos = ipod.get(ModDataComponents.LINKED_DOCK.get());
         if (dockPos == null) {
-            player.displayClientMessage(Component.translatable("message.icraft_music.dock.link_first"), true);
+            player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.link_first"));
             return;
         }
         if (!dockPos.dimension().equals(level.dimension())
                 || !(level.getBlockEntity(dockPos.pos()) instanceof DockBlockEntity dock)) {
-            player.displayClientMessage(Component.translatable("message.icraft_music.dock.missing"), true);
+            player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.missing"));
             return;
         }
 
@@ -245,19 +245,19 @@ public class IpodItem extends Item {
 
         if (!dock.hasSpeaker(anchor)) {
             if (dock.isFull()) {
-                player.displayClientMessage(Component.translatable("message.icraft_music.dock.speakers_full",
-                        DockBlockEntity.MAX_SPEAKERS), true);
+                player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.speakers_full",
+                        DockBlockEntity.MAX_SPEAKERS));
                 return;
             }
             if (Vec3.atCenterOf(anchor).distanceTo(Vec3.atCenterOf(dockPos.pos())) > DockBlockEntity.MAX_SPEAKER_DISTANCE) {
-                player.displayClientMessage(Component.translatable("message.icraft_music.dock.too_far",
-                        (int) DockBlockEntity.MAX_SPEAKER_DISTANCE), true);
+                player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.too_far",
+                        (int) DockBlockEntity.MAX_SPEAKER_DISTANCE));
                 return;
             }
         }
         boolean added = dock.toggleSpeaker(anchor, big);
-        player.displayClientMessage(Component.translatable(
+        player.sendOverlayMessage(Component.translatable(
                 added ? "message.icraft_music.dock.speaker_added" : "message.icraft_music.dock.speaker_removed",
-                dock.getSpeakers().size(), DockBlockEntity.MAX_SPEAKERS), true);
+                dock.getSpeakers().size(), DockBlockEntity.MAX_SPEAKERS));
     }
 }

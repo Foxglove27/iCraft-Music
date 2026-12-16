@@ -117,7 +117,7 @@ public final class ShareServer {
         try {
             ChunkAssembler assembler = new ChunkAssembler(cache.partFile(hash, player.getUUID()), offer.size(), hash);
             UPLOADS.put(player.getUUID(), new UploadSession(player.getUUID(), hash, offer.ext(), offer.size(), assembler));
-            LOGGER.info("File sharing: {} uploads {} ({} bytes, .{})", player.getGameProfile().getName(),
+            LOGGER.info("File sharing: {} uploads {} ({} bytes, .{})", player.getGameProfile().name(),
                     hash.substring(0, 12), offer.size(), offer.ext());
             reply(player, hash, FileStatusPayload.SEND, "");
         } catch (IOException e) {
@@ -147,7 +147,7 @@ public final class ShareServer {
             } else {
                 session.abort();
                 LOGGER.warn("File sharing: the upload {} from {} did not match its hash", session.hash.substring(0, 12),
-                        player.getGameProfile().getName());
+                        player.getGameProfile().name());
                 reply(player, session.hash, FileStatusPayload.REFUSED, "bad_hash");
             }
         } catch (IOException e) {
@@ -183,7 +183,7 @@ public final class ShareServer {
         cache.touch(request.hash());
         DOWNLOADS.put(player.getUUID(), new Download(info.hash(), info.size(), cache.pathOf(info), request.offset()));
         LOGGER.info("File sharing: sending {} to {} from byte {}", info.hash().substring(0, 12),
-                player.getGameProfile().getName(), request.offset());
+                player.getGameProfile().name(), request.offset());
     }
 
     // ---- events ----

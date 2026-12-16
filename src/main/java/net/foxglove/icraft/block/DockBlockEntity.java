@@ -111,7 +111,7 @@ public class DockBlockEntity extends BlockEntity {
     public void setIpod(ItemStack stack, Player owner) {
         ipod = stack;
         this.owner = owner.getUUID();
-        this.ownerName = owner.getGameProfile().getName();
+        this.ownerName = owner.getGameProfile().name();
         playback = null;
         externalPlaying = false;
         clearQueue();
@@ -162,7 +162,7 @@ public class DockBlockEntity extends BlockEntity {
     public void claimIfUnowned(Player player) {
         if (owner == null && hasIpod() && level != null && !level.isClientSide()) {
             owner = player.getUUID();
-            ownerName = player.getGameProfile().getName();
+            ownerName = player.getGameProfile().name();
             changed();
         }
     }
@@ -246,11 +246,11 @@ public class DockBlockEntity extends BlockEntity {
         if (player.level() != level || player.distanceToSqr(Vec3.atCenterOf(worldPosition)) > CONTROL_DISTANCE * CONTROL_DISTANCE) return;
         claimIfUnowned(player);
         if (!isOwner(player)) {
-            player.displayClientMessage(Component.translatable("message.icraft_music.dock.not_yours", ownerName), true);
+            player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.not_yours", ownerName));
             return;
         }
         LOGGER.info("Dock at {}: {} sent action {} (arg {})", worldPosition.toShortString(),
-                player.getGameProfile().getName(), message.action(), message.arg());
+                player.getGameProfile().name(), message.action(), message.arg());
 
         long now = level.getGameTime();
         int discs = discCount();
@@ -282,7 +282,7 @@ public class DockBlockEntity extends BlockEntity {
                         // a shared list whose other songs are not on the server yet: stepping would only go round
                         // the list and restart this song, so the song plays on and the owner is told why (FX3)
                         if (!anotherPlayable()) {
-                            player.displayClientMessage(Component.translatable("message.icraft_music.share.still_uploading"), true);
+                            player.sendOverlayMessage(Component.translatable("message.icraft_music.share.still_uploading"));
                             return;
                         }
                         if (message.action() == DockControlPayload.NEXT) playback.next(now, this::playable);
@@ -307,12 +307,12 @@ public class DockBlockEntity extends BlockEntity {
         if (player.level() != level || player.distanceToSqr(Vec3.atCenterOf(worldPosition)) > CONTROL_DISTANCE * CONTROL_DISTANCE) return;
         claimIfUnowned(player);
         if (!isOwner(player)) {
-            player.displayClientMessage(Component.translatable("message.icraft_music.dock.not_yours", ownerName), true);
+            player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.not_yours", ownerName));
             return;
         }
         String why = ShareServer.refusal(serverPlayer);
         if (why != null) {
-            player.displayClientMessage(Component.translatable("message.icraft_music.share.refused." + why), true);
+            player.sendOverlayMessage(Component.translatable("message.icraft_music.share.refused." + why));
             return;
         }
 
@@ -353,7 +353,7 @@ public class DockBlockEntity extends BlockEntity {
         playback.continueSequenceAfter(old); // a new list must look new to the clients, even with the same track number
         externalPlaying = false;
         LOGGER.info("Dock at {}: {} started a list of {} shared files", worldPosition.toShortString(),
-                player.getGameProfile().getName(), valid.size());
+                player.getGameProfile().name(), valid.size());
         changed();
     }
 
@@ -366,11 +366,11 @@ public class DockBlockEntity extends BlockEntity {
         if (player.level() != level || player.distanceToSqr(Vec3.atCenterOf(worldPosition)) > CONTROL_DISTANCE * CONTROL_DISTANCE) return;
         claimIfUnowned(player);
         if (!isOwner(player)) {
-            player.displayClientMessage(Component.translatable("message.icraft_music.dock.not_yours", ownerName), true);
+            player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.not_yours", ownerName));
             return;
         }
         if (!ServerConfig.dockRadioEnabled()) {
-            player.displayClientMessage(Component.translatable("message.icraft_music.radio.dock_off"), true);
+            player.sendOverlayMessage(Component.translatable("message.icraft_music.radio.dock_off"));
             return;
         }
         String name = RadioAddress.cleanName(message.name());
@@ -384,7 +384,7 @@ public class DockBlockEntity extends BlockEntity {
         playback.continueSequenceAfter(old); // a new station must look new to the clients
         externalPlaying = false;
         LOGGER.info("Dock at {}: {} started the radio station {}", worldPosition.toShortString(),
-                player.getGameProfile().getName(), name);
+                player.getGameProfile().name(), name);
         changed();
     }
 
@@ -503,8 +503,8 @@ public class DockBlockEntity extends BlockEntity {
         dock.changed();
         for (Player player : level.players()) {
             if (player.distanceToSqr(Vec3.atCenterOf(pos)) <= 16 * 16) {
-                player.displayClientMessage(Component.translatable("message.icraft_music.dock.speaker_lost",
-                        dock.speakers.size(), MAX_SPEAKERS), true);
+                player.sendOverlayMessage(Component.translatable("message.icraft_music.dock.speaker_lost",
+                        dock.speakers.size(), MAX_SPEAKERS));
             }
         }
     }
