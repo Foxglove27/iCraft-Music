@@ -15,14 +15,15 @@ import net.foxglove.icraft.net.share.SharedFileCache;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -547,32 +548,30 @@ public class DockBlockEntity extends BlockEntity {
     // ---- saving and syncing ----
 
     @Override
-    protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (!ipod.isEmpty()) tag.put("ipod", ipod.save(registries));
-        ListTag list = new ListTag();
+    protected void saveAdditional(@NotNull ValueOutput output) {
+        super.saveAdditional(output);
+        if (!ipod.isEmpty()) output.store("ipod", ItemStack.CODEC, ipod);
+        ValueOutput.ValueOutputList list = output.childrenList("speakers");
         for (Slot slot : speakers) {
-            CompoundTag entry = new CompoundTag();
+            ValueOutput entry = list.addChild();
             entry.putLong("pos", slot.anchor().asLong());
             entry.putBoolean("multiblock", slot.multiblock());
-            list.add(entry);
         }
-        tag.put("speakers", list);
 
         if (owner != null) {
-            tag.putUUID("owner", owner);
-            tag.putString("ownerName", ownerName);
+            output.store("owner", UUIDUtil.CODEC, owner);
+            output.putString("ownerName", ownerName);
         }
-        tag.putBoolean("external", externalPlaying);
-        tag.putBoolean("filesMode", filesMode);
+        output.putBoolean("external", externalPlaying);
+        output.putBoolean("filesMode", filesMode);
         if (radio != null) {
-            tag.putString("radioName", radio.name());
-            tag.putString("radioUrl", radio.url());
+            output.putString("radioName", radio.name());
+            output.putString("radioUrl", radio.url());
         }
         if (!queue.isEmpty()) {
-            ListTag items = new ListTag();
+            ValueOutput.ValueOutputList items = output.childrenList("queue");
             for (QueueEntry e : queue) {
-                CompoundTag t = new CompoundTag();
+                ValueOutput t = items.addChild();
                 t.putString("hash", e.hash());
                 t.putString("ext", e.ext());
                 t.putString("title", e.title());
@@ -580,13 +579,11 @@ public class DockBlockEntity extends BlockEntity {
                 t.putInt("start", e.startTicks());
                 t.putInt("end", e.endTicks());
                 t.putInt("length", e.lengthTicks());
-                items.add(t);
             }
-            tag.put("queue", items);
         }
         if (playback != null) {
             DockPlayback.Snapshot s = playback.snapshot();
-            CompoundTag p = new CompoundTag();
+            ValueOutput p = output.child("playback");
             p.putIntArray("order", s.order());
             p.putInt("index", s.index());
             p.putBoolean("shuffle", s.shuffle());
@@ -596,52 +593,39 @@ public class DockBlockEntity extends BlockEntity {
             p.putBoolean("paused", s.paused());
             p.putBoolean("stopped", s.stopped());
             p.putInt("sequence", s.sequence());
-            tag.put("playback", p);
         }
     }
 
     @Override
-    protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
-        super.loadAdditional(tag, registries);
-        ipod = tag.contains("ipod") ? ItemStack.parse(registries, tag.getCompound("ipod")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
-        owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
-        ownerName = tag.getString("ownerName");
-        externalPlaying = tag.getBoolean("external");
-        filesMode = tag.getBoolean("filesMode");
+    protected void loadAdditional(@NotNull ValueInput input) {
+        super.loadAdditional(input);
+        ipod = input.read("ipod", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
+        ownerName = input.getStringOr("ownerName", "");
+        externalPlaying = input.getBooleanOr("external", false);
+        filesMode = input.getBooleanOr("filesMode", false);
         queue.clear();
-        if (tag.contains("queue", Tag.TAG_LIST)) {
-            for (Tag raw : tag.getList("queue", Tag.TAG_COMPOUND)) {
-                CompoundTag t = (CompoundTag) raw;
-                if (!QueueEntry.isSafe(t.getString("hash"), t.getString("ext"))) continue; // never trust a name from a saved or sent tag
-                queue.add(new QueueEntry(t.getString("hash"), t.getString("ext"), t.getString("title"), t.getString("album"),
-                        t.getInt("start"), t.getInt("end"), t.getInt("length")));
-            }
+        for (ValueInput t : input.childrenListOrEmpty("queue")) {
+            if (!QueueEntry.isSafe(t.getStringOr("hash", ""), t.getStringOr("ext", ""))) continue; // never trust a name from a saved or sent tag
+            queue.add(new QueueEntry(t.getStringOr("hash", ""), t.getStringOr("ext", ""), t.getStringOr("title", ""), t.getStringOr("album", ""),
+                    t.getIntOr("start", 0), t.getIntOr("end", 0), t.getIntOr("length", 0)));
         }
         if (queue.isEmpty()) filesMode = false;
-        String radioUrl = tag.getString("radioUrl");
+        String radioUrl = input.getStringOr("radioUrl", "");
         radio = RadioAddress.isValidUrl(radioUrl) && !filesMode // never trust an address from a saved or sent tag
-                ? new Radio(RadioAddress.cleanName(tag.getString("radioName")), radioUrl) : null;
+                ? new Radio(RadioAddress.cleanName(input.getStringOr("radioName", "")), radioUrl) : null;
         playback = null;
-        if (tag.contains("playback", Tag.TAG_COMPOUND)) {
-            CompoundTag p = tag.getCompound("playback");
-            int[] order = p.getIntArray("order");
-            if (order.length > 0) {
-                playback = DockPlayback.restore(new DockPlayback.Snapshot(order, p.getInt("index"), p.getBoolean("shuffle"),
-                        p.getInt("repeat"), p.getLong("base"), p.getLong("changedAt"), p.getBoolean("paused"),
-                        p.getBoolean("stopped"), p.getInt("sequence")), new Random());
-            }
+        ValueInput p = input.childOrEmpty("playback");
+        int[] order = p.getIntArray("order").orElse(new int[0]);
+        if (order.length > 0) {
+            playback = DockPlayback.restore(new DockPlayback.Snapshot(order, p.getIntOr("index", 0), p.getBooleanOr("shuffle", false),
+                    p.getIntOr("repeat", 0), p.getLongOr("base", 0L), p.getLongOr("changedAt", 0L), p.getBooleanOr("paused", false),
+                    p.getBooleanOr("stopped", false), p.getIntOr("sequence", 0)), new Random());
         }
         speakers.clear();
-        if (tag.contains("speakers", Tag.TAG_LIST)) {
-            for (Tag raw : tag.getList("speakers", Tag.TAG_COMPOUND)) {
-                CompoundTag entry = (CompoundTag) raw;
-                if (speakers.size() < MAX_SPEAKERS) {
-                    speakers.add(new Slot(BlockPos.of(entry.getLong("pos")), entry.getBoolean("multiblock")));
-                }
-            }
-        } else { // saved by the first version: a plain list of positions, all single speakers
-            for (long packed : tag.getLongArray("speakers")) {
-                if (speakers.size() < MAX_SPEAKERS) speakers.add(new Slot(BlockPos.of(packed), false));
+        for (ValueInput entry : input.childrenListOrEmpty("speakers")) {
+            if (speakers.size() < MAX_SPEAKERS) {
+                speakers.add(new Slot(BlockPos.of(entry.getLongOr("pos", 0L)), entry.getBooleanOr("multiblock", false)));
             }
         }
     }
@@ -660,15 +644,14 @@ public class DockBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void onDataPacket(net.minecraft.network.@NotNull Connection net, @NotNull ClientboundBlockEntityDataPacket packet,
-                             HolderLookup.@NotNull Provider registries) {
-        super.onDataPacket(net, packet, registries);
+    public void onDataPacket(net.minecraft.network.@NotNull Connection net, @NotNull ValueInput input) {
+        super.onDataPacket(net, input);
         logReceived("update");
     }
 
     @Override
-    public void handleUpdateTag(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
-        super.handleUpdateTag(tag, registries);
+    public void handleUpdateTag(@NotNull ValueInput input) {
+        super.handleUpdateTag(input);
         logReceived("chunk");
     }
 
