@@ -10,7 +10,7 @@
       "translate": "advancements.icraft_music.root.description"
     },
     "frame": "task",
-    "background": "minecraft:textures/block/gray_concrete.png",
+    "background": "minecraft:block/gray_concrete",
     "show_toast": false,
     "announce_to_chat": false
   },

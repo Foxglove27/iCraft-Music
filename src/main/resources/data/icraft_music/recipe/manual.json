@@ -2,8 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    { "item": "minecraft:book" },
-    { "item": "minecraft:redstone" }
+    "minecraft:book",
+    "minecraft:redstone"
   ],
   "result": {
     "id": "icraft_music:manual"

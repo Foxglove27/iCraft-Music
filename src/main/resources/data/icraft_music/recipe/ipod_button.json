@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "minecraft:stone_button"
-    },
-    {
-      "tag": "c:dyes/white"
-    }
+    "minecraft:stone_button",
+    "#c:dyes/white"
   ],
   "result": {
     "id": "icraft_music:ipod_button"

@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "S": {
-      "item": "icraft_music:speaker"
-    },
-    "J": {
-      "item": "minecraft:jukebox"
-    }
+    "S": "icraft_music:speaker",
+    "J": "minecraft:jukebox"
   },
   "pattern": [
     "SJS"

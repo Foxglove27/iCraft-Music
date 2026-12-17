@@ -3,12 +3,8 @@
   "category": "misc",
   "group": "ipod_clickwheel",
   "ingredients": [
-    {
-      "tag": "icraft_music:clickwheels"
-    },
-    {
-      "tag": "c:dyes/blue"
-    }
+    "#icraft_music:clickwheels",
+    "#c:dyes/blue"
   ],
   "result": {
     "id": "icraft_music:ipod_clickwheel_blue"

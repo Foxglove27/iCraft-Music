@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "N": {
-      "item": "minecraft:iron_nugget"
-    },
-    "G": {
-      "tag": "c:dyes/gray"
-    }
+    "N": "minecraft:iron_nugget",
+    "G": "#c:dyes/gray"
   },
   "pattern": [
     "NNN",

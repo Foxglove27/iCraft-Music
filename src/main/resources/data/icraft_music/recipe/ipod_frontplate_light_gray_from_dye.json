@@ -3,12 +3,8 @@
   "category": "misc",
   "group": "ipod_frontplate",
   "ingredients": [
-    {
-      "tag": "icraft_music:frontplates"
-    },
-    {
-      "tag": "c:dyes/light_gray"
-    }
+    "#icraft_music:frontplates",
+    "#c:dyes/light_gray"
   ],
   "result": {
     "id": "icraft_music:ipod_frontplate_light_gray"

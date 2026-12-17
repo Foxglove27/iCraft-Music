@@ -2,12 +2,8 @@
   "type": "icraft_music:ipod_part_swap",
   "category": "misc",
   "ingredients": [
-    {
-      "tag": "icraft_music:ipods"
-    },
-    {
-      "tag": "icraft_music:buttons"
-    }
+    "#icraft_music:ipods",
+    "#icraft_music:buttons"
   ],
   "result": {
     "id": "icraft_music:ipod"

@@ -2,24 +2,12 @@
   "type": "icraft_music:ipod_assembly",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "icraft_music:ipod_backplate"
-    },
-    {
-      "tag": "icraft_music:frontplates"
-    },
-    {
-      "item": "icraft_music:ipod_screen"
-    },
-    {
-      "item": "icraft_music:ipod_logicboard"
-    },
-    {
-      "tag": "icraft_music:clickwheels"
-    },
-    {
-      "tag": "icraft_music:buttons"
-    }
+    "icraft_music:ipod_backplate",
+    "#icraft_music:frontplates",
+    "icraft_music:ipod_screen",
+    "icraft_music:ipod_logicboard",
+    "#icraft_music:clickwheels",
+    "#icraft_music:buttons"
   ],
   "result": {
     "id": "icraft_music:ipod"

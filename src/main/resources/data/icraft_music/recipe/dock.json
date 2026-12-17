@@ -2,18 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "C": {
-      "item": "minecraft:gray_concrete"
-    },
-    "S": {
-      "item": "icraft_music:speaker"
-    },
-    "D": {
-      "item": "minecraft:diamond"
-    },
-    "L": {
-      "item": "minecraft:smooth_stone_slab"
-    }
+    "C":
+      "minecraft:gray_concrete",
+    "S":
+      "icraft_music:speaker",
+    "D":
+      "minecraft:diamond",
+    "L":
+      "minecraft:smooth_stone_slab"
   },
   "pattern": [
     " C ",

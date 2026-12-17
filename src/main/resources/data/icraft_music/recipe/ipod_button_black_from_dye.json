@@ -3,12 +3,8 @@
   "category": "misc",
   "group": "ipod_button",
   "ingredients": [
-    {
-      "tag": "icraft_music:buttons"
-    },
-    {
-      "tag": "c:dyes/black"
-    }
+    "#icraft_music:buttons",
+    "#c:dyes/black"
   ],
   "result": {
     "id": "icraft_music:ipod_button_black"

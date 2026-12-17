@@ -3,12 +3,8 @@
   "category": "misc",
   "group": "ipod_button",
   "ingredients": [
-    {
-      "tag": "icraft_music:buttons"
-    },
-    {
-      "tag": "c:dyes/lime"
-    }
+    "#icraft_music:buttons",
+    "#c:dyes/lime"
   ],
   "result": {
     "id": "icraft_music:ipod_button_lime"

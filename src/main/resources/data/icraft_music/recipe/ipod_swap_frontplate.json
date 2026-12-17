@@ -2,12 +2,8 @@
   "type": "icraft_music:ipod_part_swap",
   "category": "misc",
   "ingredients": [
-    {
-      "tag": "icraft_music:ipods"
-    },
-    {
-      "tag": "icraft_music:frontplates"
-    }
+    "#icraft_music:ipods",
+    "#icraft_music:frontplates"
   ],
   "result": {
     "id": "icraft_music:ipod"
