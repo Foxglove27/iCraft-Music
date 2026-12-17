@@ -15,7 +15,7 @@ public final class ModAdvancements {
 
     /** Server side: gives the player the advancement {@code icraft_music:<name>}; nothing happens if they have it. */
     public static void award(ServerPlayer player, String name) {
-        AdvancementHolder holder = player.server.getAdvancements().get(Identifier.fromNamespaceAndPath(iCraft.MOD_ID, name));
+        AdvancementHolder holder = player.level().getServer().getAdvancements().get(Identifier.fromNamespaceAndPath(iCraft.MOD_ID, name));
         if (holder != null) player.getAdvancements().award(holder, "done");
     }
 }

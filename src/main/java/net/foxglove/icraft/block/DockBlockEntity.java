@@ -235,7 +235,7 @@ public class DockBlockEntity extends BlockEntity {
         if (filesMode) return index >= 0 && index < queue.size() ? queue.get(index).playTicks() : 0;
         List<ItemStack> discs = IpodItem.getDiscs(ipod);
         if (index < 0 || index >= discs.size()) return 0;
-        return JukeboxSong.fromStack(level.registryAccess(), discs.get(index)).map(h -> (long) h.value().lengthInTicks()).orElse(0L);
+        return JukeboxSong.fromStack(discs.get(index)).map(h -> (long) h.value().lengthInTicks()).orElse(0L);
     }
 
     /**

@@ -133,8 +133,8 @@ public class IpodItem extends Item {
             player.sendOverlayMessage(Component.translatable("message.icraft_music.ipod.ipod_full", MAX_DISCS));
             return;
         }
-        List<ItemStack> sources = new ArrayList<>(player.getInventory().items);
-        sources.addAll(player.getInventory().offhand);
+        List<ItemStack> sources = new ArrayList<>(player.getInventory().getNonEquipmentItems());
+        sources.add(player.getOffhandItem());
         int loaded = 0;
         boolean left = false; // a disc stayed behind because the iPod is full
         for (ItemStack stack : sources) {

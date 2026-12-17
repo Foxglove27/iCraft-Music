@@ -1,10 +1,13 @@
 package net.foxglove.icraft.item;
 
-import com.mojang.serialization.Codec;
 import net.foxglove.icraft.iCraft;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.attachment.IAttachmentHolder;
+import net.neoforged.neoforge.attachment.IAttachmentSerializer;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
@@ -20,7 +23,20 @@ public class ModAttachments {
 
     /** True once the player was given the manual. Saved with the player; kept when they die. */
     public static final Supplier<AttachmentType<Boolean>> MANUAL_GIVEN = ATTACHMENTS.register("manual_given",
-            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
+            () -> AttachmentType.builder(() -> false).serialize(new IAttachmentSerializer<Boolean>() {
+                // Saved only while true, so "the key is there" means "given". 1.21.1 saved a bare 1b, which arrives
+                // here as an empty input (26.1.2 keeps each attachment in its own box); the key alone still says
+                // "given", because 1.21.1 only ever saved true (see ManualGift).
+                @Override
+                public Boolean read(IAttachmentHolder holder, ValueInput input) {
+                    return true;
+                }
+
+                @Override
+                public boolean write(Boolean given, ValueOutput output) {
+                    return given; // false: not saved at all
+                }
+            }).copyOnDeath().build());
 
     /**
      * What other players see of a player's listening (B18): -1 = nothing, else the ordinal of the {@link IpodColor}
