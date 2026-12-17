@@ -1,18 +1,20 @@
 package net.foxglove.icraft.recipe;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.foxglove.icraft.item.IpodColor;
 import net.foxglove.icraft.item.IpodParts;
 import net.foxglove.icraft.item.ModDataComponents;
 import net.foxglove.icraft.item.ModItems;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.crafting.*;
+
+import java.util.List;
 
 /**
  * Builds an iPod from its six parts (B26): backplate, screen, logic board, and a frontplate, click wheel and centre
@@ -24,12 +26,34 @@ import net.minecraft.world.item.crafting.ShapelessRecipe;
  */
 public class IpodAssemblyRecipe extends ShapelessRecipe {
 
-    public IpodAssemblyRecipe(ShapelessRecipe base) {
-        super(base.getGroup(), base.category(), base.getResultItem(RegistryAccess.EMPTY), base.getIngredients());
+    // Reads and sends the recipe exactly like a shapeless recipe (the same fields as ShapelessRecipe.MAP_CODEC and
+    // STREAM_CODEC), but creates our class
+    public static final MapCodec<IpodAssemblyRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            Recipe.CommonInfo.MAP_CODEC.forGetter(o -> o.commonInfo),
+            CraftingRecipe.CraftingBookInfo.MAP_CODEC.forGetter(o -> o.bookInfo),
+            ItemStackTemplate.CODEC.fieldOf("result").forGetter(ShapelessRecipe::result),
+            Codec.lazyInitialized(() -> Ingredient.CODEC.listOf(1, ShapedRecipePattern.getMaxHeight() * ShapedRecipePattern.getMaxWidth()))
+                    .fieldOf("ingredients").forGetter(o -> o.ingredients)
+    ).apply(i, IpodAssemblyRecipe::new));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, IpodAssemblyRecipe> STREAM_CODEC = StreamCodec.composite(
+            Recipe.CommonInfo.STREAM_CODEC, o -> o.commonInfo,
+            CraftingRecipe.CraftingBookInfo.STREAM_CODEC, o -> o.bookInfo,
+            ItemStackTemplate.STREAM_CODEC, ShapelessRecipe::result,
+            Ingredient.CONTENTS_STREAM_CODEC.apply(ByteBufCodecs.list()), o -> o.ingredients,
+            IpodAssemblyRecipe::new);
+
+    // our own copy: ShapelessRecipe keeps its list private, and the codecs above need it to write the recipe
+    private final List<Ingredient> ingredients;
+
+    public IpodAssemblyRecipe(Recipe.CommonInfo commonInfo, CraftingRecipe.CraftingBookInfo bookInfo, ItemStackTemplate result,
+                              List<Ingredient> ingredients) {
+        super(commonInfo, bookInfo, result, ingredients);
+        this.ingredients = ingredients;
     }
 
     @Override
-    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(CraftingInput input) {
         IpodColor front = IpodColor.WHITE, wheel = IpodColor.WHITE, button = IpodColor.WHITE;
         for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getItem(i);
@@ -45,27 +69,12 @@ public class IpodAssemblyRecipe extends ShapelessRecipe {
         return result;
     }
 
+    // ShapelessRecipe fixes the return type to RecipeSerializer<ShapelessRecipe>, and Java does not let a subclass
+    // change it to RecipeSerializer<IpodAssemblyRecipe>. Ours only ever writes and reads IpodAssemblyRecipes, which
+    // are shapeless recipes too, so the cast is safe.
     @Override
-    public RecipeSerializer<?> getSerializer() {
-        return ModRecipes.IPOD_ASSEMBLY.get();
-    }
-
-    // Reads and sends the recipe exactly like a shapeless recipe, but creates our class
-    public static class Serializer implements RecipeSerializer<IpodAssemblyRecipe> {
-        private static final MapCodec<IpodAssemblyRecipe> CODEC =
-                RecipeSerializer.SHAPELESS_RECIPE.codec().xmap(IpodAssemblyRecipe::new, recipe -> recipe);
-
-        private static final StreamCodec<RegistryFriendlyByteBuf, IpodAssemblyRecipe> STREAM_CODEC =
-                RecipeSerializer.SHAPELESS_RECIPE.streamCodec().map(IpodAssemblyRecipe::new, recipe -> recipe);
-
-        @Override
-        public MapCodec<IpodAssemblyRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, IpodAssemblyRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
+    @SuppressWarnings("unchecked")
+    public RecipeSerializer<ShapelessRecipe> getSerializer() {
+        return (RecipeSerializer<ShapelessRecipe>) (RecipeSerializer<?>) ModRecipes.IPOD_ASSEMBLY.get();
     }
 }

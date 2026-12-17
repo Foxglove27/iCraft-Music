@@ -14,11 +14,13 @@ public class ModRecipes {
 
     // "icraft_music:ipod_assembly": an iPod from its six parts (B26)
     public static final Supplier<RecipeSerializer<IpodAssemblyRecipe>> IPOD_ASSEMBLY =
-            SERIALIZERS.register("ipod_assembly", IpodAssemblyRecipe.Serializer::new);
+            SERIALIZERS.register("ipod_assembly",
+                    () -> new RecipeSerializer<>(IpodAssemblyRecipe.MAP_CODEC, IpodAssemblyRecipe.STREAM_CODEC));
 
     // "icraft_music:ipod_part_swap": an iPod + a frontplate, click wheel or button; the old part comes back (B26)
     public static final Supplier<RecipeSerializer<IpodPartSwapRecipe>> IPOD_PART_SWAP =
-            SERIALIZERS.register("ipod_part_swap", IpodPartSwapRecipe.Serializer::new);
+            SERIALIZERS.register("ipod_part_swap",
+                    () -> new RecipeSerializer<>(IpodPartSwapRecipe.MAP_CODEC, IpodPartSwapRecipe.STREAM_CODEC));
 
     public static void register(IEventBus eventBus) {
         SERIALIZERS.register(eventBus);
