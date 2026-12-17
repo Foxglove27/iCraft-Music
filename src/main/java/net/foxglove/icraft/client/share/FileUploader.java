@@ -103,7 +103,7 @@ public final class FileUploader {
 
     private static void message(Component text) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.displayClientMessage(text, true);
+        if (mc.player != null) mc.player.sendOverlayMessage(text);
     }
 
     /** The server answered about one of our files. Returns true if it was one of ours. */

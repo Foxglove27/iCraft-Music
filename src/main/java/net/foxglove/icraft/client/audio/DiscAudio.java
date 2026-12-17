@@ -8,7 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
@@ -29,9 +29,9 @@ public final class DiscAudio {
 
     /** Finds the audio file of a disc's sound. Call on the main thread. Null if the game has no such sound. */
     @Nullable
-    public static ResourceLocation resolve(SoundEvent event) {
+    public static Identifier resolve(SoundEvent event) {
         SoundManager sounds = Minecraft.getInstance().getSoundManager();
-        WeighedSoundEvents events = sounds.getSoundEvent(event.getLocation());
+        WeighedSoundEvents events = sounds.getSoundEvent(event.location());
         if (events == null) return null;
         Sound sound = events.getSound(RandomSource.create());
         if (sound == null || sound == SoundManager.EMPTY_SOUND || sound == SoundManager.INTENTIONALLY_EMPTY_SOUND) return null;
@@ -39,12 +39,12 @@ public final class DiscAudio {
     }
 
     /** Opens the audio file found by {@link #resolve}. Can run on any thread. */
-    public static PcmAudioStream open(ResourceLocation path, ChannelMode mode) throws IOException {
+    public static PcmAudioStream open(Identifier path, ChannelMode mode) throws IOException {
         return open(path, mode, false);
     }
 
-    /** Like {@link #open(ResourceLocation, ChannelMode)}; {@code reversed} plays it backwards (a rainbow speaker, B38). */
-    public static PcmAudioStream open(ResourceLocation path, ChannelMode mode, boolean reversed) throws IOException {
+    /** Like {@link #open(Identifier, ChannelMode)}; {@code reversed} plays it backwards (a rainbow speaker, B38). */
+    public static PcmAudioStream open(Identifier path, ChannelMode mode, boolean reversed) throws IOException {
         Resource resource = Minecraft.getInstance().getResourceManager().getResource(path)
                 .orElseThrow(() -> new IOException("Sound file not found: " + path));
         byte[] data;

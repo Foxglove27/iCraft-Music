@@ -21,7 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxSong;
@@ -106,9 +106,9 @@ public final class DockClientPlayer {
         if (dock.hasIpod() && dock.isMakingMusic() && ++s.noteTicks >= NOTE_TICKS) {
             s.noteTicks = 0;
             for (DockOutputs.Output o : s.outputs) {
-                double x = o.top().x + (level.random.nextDouble() - 0.5) * (o.multiblock() ? 1.2 : 0.5);
-                double z = o.top().z + (level.random.nextDouble() - 0.5) * (o.multiblock() ? 1.2 : 0.5);
-                level.addParticle(ParticleTypes.NOTE, x, o.top().y + 0.1, z, level.random.nextInt(25) / 24.0, 0, 0);
+                double x = o.top().x + (level.getRandom().nextDouble() - 0.5) * (o.multiblock() ? 1.2 : 0.5);
+                double z = o.top().z + (level.getRandom().nextDouble() - 0.5) * (o.multiblock() ? 1.2 : 0.5);
+                level.addParticle(ParticleTypes.NOTE, x, o.top().y + 0.1, z, level.getRandom().nextInt(25) / 24.0, 0, 0);
             }
         }
 
@@ -384,12 +384,12 @@ public final class DockClientPlayer {
             LOGGER.warn("Dock: disc {} is not in the docked iPod ({} discs)", index, discs.size());
             return;
         }
-        Optional<net.minecraft.core.Holder<JukeboxSong>> song = JukeboxSong.fromStack(level.registryAccess(), discs.get(index));
+        Optional<net.minecraft.core.Holder<JukeboxSong>> song = JukeboxSong.fromStack(discs.get(index));
         if (song.isEmpty()) {
             LOGGER.warn("Dock: {} is not a music disc the game knows", discs.get(index));
             return;
         }
-        ResourceLocation path = DiscAudio.resolve(song.get().value().soundEvent().value());
+        Identifier path = DiscAudio.resolve(song.get().value().soundEvent().value());
         if (path == null) {
             if (!s.failedLogged) {
                 s.failedLogged = true;

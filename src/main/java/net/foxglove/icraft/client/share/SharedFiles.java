@@ -108,7 +108,7 @@ public final class SharedFiles {
 
     private static void message(Component text) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.displayClientMessage(text, true);
+        if (mc.player != null) mc.player.sendOverlayMessage(text);
     }
 
     /** Forgets everything (leaving a world, a lost connection): no download, no wanted files. */

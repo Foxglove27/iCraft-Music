@@ -1,6 +1,6 @@
 package net.foxglove.icraft.client.screen;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import org.joml.Matrix4f;

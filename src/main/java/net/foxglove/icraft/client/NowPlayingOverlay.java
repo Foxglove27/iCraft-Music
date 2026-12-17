@@ -10,7 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -51,7 +51,7 @@ public class NowPlayingOverlay {
     // Tells Minecraft to draw our layer on top of the rest of the HUD
     @SubscribeEvent
     public static void register(RegisterGuiLayersEvent event) {
-        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(iCraft.MOD_ID, "now_playing"),
+        event.registerAboveAll(Identifier.fromNamespaceAndPath(iCraft.MOD_ID, "now_playing"),
                 NowPlayingOverlay::render);
     }
 
@@ -143,7 +143,7 @@ public class NowPlayingOverlay {
     }
 
     private static void drawThumb(GuiGraphics g, int x, int y, @Nullable Path cover, ItemStack disc) {
-        ResourceLocation texture = cover != null ? CoverArt.get(cover) : null;
+        Identifier texture = cover != null ? CoverArt.get(cover) : null;
         if (texture != null) {
             g.blit(texture, x, y, THUMB, THUMB, 0, 0, CoverArt.SIZE, CoverArt.SIZE, CoverArt.SIZE, CoverArt.SIZE);
             return;

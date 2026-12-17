@@ -20,7 +20,7 @@ import net.foxglove.icraft.client.radio.RadioStations;
 import net.foxglove.icraft.client.radio.RadioText;
 import net.foxglove.icraft.item.IpodItem;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import java.util.Optional;
 import net.foxglove.icraft.item.ModDataComponents;
 import net.minecraft.client.Minecraft;
@@ -460,7 +460,7 @@ public class IpodPlayer {
 
     private static void showMessage(Component message) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.displayClientMessage(message, true);
+        if (mc.player != null) mc.player.sendOverlayMessage(message);
     }
     
     public static void play(ItemStack disc, @Nullable UUID ipod) {
@@ -469,7 +469,7 @@ public class IpodPlayer {
         // In the player's own ears a disc is decoded by us, so its position is known (it can carry on in a dock);
         // other discs, or ones we cannot find the file of, use the game's own stream.
         if (queueDock == null && outputsFor(mc, ipod, List.of()).isEmpty()) {
-            ResourceLocation path = JukeboxSong.fromStack(mc.level.registryAccess(), disc)
+            Identifier path = JukeboxSong.fromStack(disc)
                     .map(s -> DiscAudio.resolve(s.value().soundEvent().value())).orElse(null);
             if (path != null) {
                 play(disc, ipod, 0);
@@ -485,7 +485,7 @@ public class IpodPlayer {
 
         List<DockOutputs.Output> outputs = outputsFor(mc, ipod, List.of());
 
-        JukeboxSong.fromStack(mc.level.registryAccess(), disc).ifPresent(song -> {
+        JukeboxSong.fromStack(disc).ifPresent(song -> {
             SoundEvent sound = song.value().soundEvent().value();
             List<SoundInstance> sounds = new ArrayList<>();
             if (outputs.isEmpty()) {
@@ -504,8 +504,8 @@ public class IpodPlayer {
     public static void play(ItemStack disc, @Nullable UUID ipod, double startSeconds) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        Optional<Holder<JukeboxSong>> song = JukeboxSong.fromStack(mc.level.registryAccess(), disc);
-        ResourceLocation path = song.map(s -> DiscAudio.resolve(s.value().soundEvent().value())).orElse(null);
+        Optional<Holder<JukeboxSong>> song = JukeboxSong.fromStack(disc);
+        Identifier path = song.map(s -> DiscAudio.resolve(s.value().soundEvent().value())).orElse(null);
         if (song.isEmpty() || path == null) {
             playVanillaDisc(disc, ipod); // cannot start in the middle: from the start
             return;
@@ -1010,7 +1010,7 @@ public class IpodPlayer {
         ASKED_NEAR.put(dock, near);
         boolean book = queueIsBook;
         int start = book ? order[queueIndex] : 0;
-        mc.tell(() -> mc.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(yes -> {
+        mc.schedule(() -> mc.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(yes -> {
             mc.setScreen(null);
             // only if the same list still plays at that dock (it may have been stopped or changed meanwhile)
             if (yes && queueItems == items && dock.equals(queueDock)) DockControl.playFiles(dock, items, start, book);

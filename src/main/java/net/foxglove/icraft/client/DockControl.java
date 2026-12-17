@@ -16,7 +16,7 @@ import net.foxglove.icraft.net.DockQueuePayload;
 import net.foxglove.icraft.net.DockRadioPayload;
 import net.foxglove.icraft.engine.share.QueueEntry;
 import com.mojang.logging.LogUtils;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.foxglove.icraft.engine.dock.DockPlayback;
 import net.foxglove.icraft.item.IpodItem;
 import net.foxglove.icraft.net.DockControlPayload;
@@ -204,7 +204,7 @@ public final class DockControl {
             if (index < 0 || index >= queue.size()) return null;
             length = queue.get(index).playTicks() / 20.0;
         } else { // a disc: its length is part of the disc's song (a data-driven registry entry)
-            length = JukeboxSong.fromStack(mc.level.registryAccess(), currentDiscStack())
+            length = JukeboxSong.fromStack(currentDiscStack())
                     .map(song -> (double) song.value().lengthInSeconds()).orElse(-1.0);
         }
         if (length <= 0) return null;
@@ -241,7 +241,7 @@ public final class DockControl {
         IpodPlayer.stop();
         net.foxglove.icraft.client.computer.ComputerRemote.deactivate(); // one source at a time (B21)
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.displayClientMessage(Component.translatable("message.icraft_music.share.preparing"), true);
+        if (mc.player != null) mc.player.sendOverlayMessage(Component.translatable("message.icraft_music.share.preparing"));
 
         // the server keeps at most maxQueueItems tracks: size the window so the clicked track is always inside it
         int limit = Math.clamp(ServerConfig.MAX_QUEUE_ITEMS.get(), 1, DockQueuePayload.MAX_ENTRIES);
@@ -267,8 +267,8 @@ public final class DockControl {
                         lastProgress = nowMs;
                         int shown = done;
                         mc.execute(() -> {
-                            if (mc.player != null) mc.player.displayClientMessage(Component.translatable(
-                                    "message.icraft_music.share.preparing_n", shown, window.size()), true);
+                            if (mc.player != null) mc.player.sendOverlayMessage(Component.translatable(
+                                    "message.icraft_music.share.preparing_n", shown, window.size()));
                         });
                     }
                     FileHasher.Info info;
@@ -294,7 +294,7 @@ public final class DockControl {
             }
         }, Util.backgroundExecutor()).thenAccept(result -> mc.execute(() -> {
             if (result.badFile() != null) {
-                if (mc.player != null) mc.player.displayClientMessage(Component.translatable("message.icraft_music.share.unreadable", result.badFile()), true);
+                if (mc.player != null) mc.player.sendOverlayMessage(Component.translatable("message.icraft_music.share.unreadable", result.badFile()));
                 return;
             }
             List<QueueEntry> entries = result.entries();
@@ -441,7 +441,7 @@ public final class DockControl {
 
     /** Key of a dock in the saved albums file. */
     private static String albumKey(GlobalPos dock) {
-        return dock.dimension().location() + "|" + dock.pos().getX() + "," + dock.pos().getY() + "," + dock.pos().getZ();
+        return dock.dimension().identifier() + "|" + dock.pos().getX() + "," + dock.pos().getY() + "," + dock.pos().getZ();
     }
 
     /** Saves the album of a long list (or forgets it for a list that fits), so skipping survives a game restart. */
@@ -661,7 +661,7 @@ public final class DockControl {
     public static Component discName(ItemStack disc) {
         Minecraft mc = Minecraft.getInstance();
         if (disc.isEmpty() || mc.level == null) return Component.empty();
-        return JukeboxSong.fromStack(mc.level.registryAccess(), disc)
+        return JukeboxSong.fromStack(disc)
                 .map(h -> h.value().description()).orElse(disc.getHoverName());
     }
 

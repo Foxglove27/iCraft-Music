@@ -79,6 +79,6 @@ public final class IpodMute {
 
     private static void say(String key) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.displayClientMessage(Component.translatable(key), true);
+        if (mc.player != null) mc.player.sendOverlayMessage(Component.translatable(key));
     }
 }

@@ -3,14 +3,14 @@ package net.foxglove.icraft.client.audio;
 import net.foxglove.icraft.engine.ChannelMode;
 import com.mojang.logging.LogUtils;
 import net.foxglove.icraft.client.IpodVolume;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
@@ -247,7 +247,7 @@ public class IpodSoundInstance extends AbstractTickableSoundInstance {
     // borrow a vanilla streamed sound so the engine takes its streaming path;
     // getStream() below swaps in our own audio data
     private static SoundEvent borrowedEvent() {
-        return SoundEvent.createVariableRangeEvent(ResourceLocation.withDefaultNamespace("music_disc.cat"));
+        return SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("music_disc.cat"));
     }
 
     private IpodSoundInstance(SoundEvent sound, @Nullable Opener opener, String label, boolean managed,

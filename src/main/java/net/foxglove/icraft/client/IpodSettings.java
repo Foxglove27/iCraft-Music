@@ -200,7 +200,7 @@ public class IpodSettings {
         }
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.player != null) {
-            mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.icraft_music.settings_reset"), true);
+            mc.player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.icraft_music.settings_reset"));
         }
     }
 
