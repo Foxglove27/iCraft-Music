@@ -187,7 +187,7 @@ public final class DockClientPlayer {
                 active.append(mc.getSoundManager().isActive(sound) ? "active" : "NOT ACTIVE (" + stageOf(sound) + ")");
             }
             LOGGER.info("Dock at {}: two seconds after the start the sounds are: {}; engine {}", pos.toShortString(), active,
-                    mc.getSoundManager().getDebugString());
+                    mc.getSoundManager().getChannelDebugString());
         }
     }
 
@@ -223,10 +223,10 @@ public final class DockClientPlayer {
         s.revives++;
         if (live) {
             LOGGER.info("Dock at {}: the station's sound stopped, starting it again (try {}; the sound was {}; engine {})",
-                    pos.toShortString(), s.revives, stage, sounds.getDebugString());
+                    pos.toShortString(), s.revives, stage, sounds.getChannelDebugString());
         } else {
             LOGGER.info("Dock at {}: a sound stopped before its track ended, restarting at {} s (try {}; the sound was {}; engine {})",
-                    pos.toShortString(), pb.positionTicks(now) / 20, s.revives, stage, sounds.getDebugString());
+                    pos.toShortString(), pb.positionTicks(now) / 20, s.revives, stage, sounds.getChannelDebugString());
         }
         int tries = s.revives;
         startSounds(level, dock, s, pb);

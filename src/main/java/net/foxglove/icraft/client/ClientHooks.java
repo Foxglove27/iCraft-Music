@@ -29,7 +29,7 @@ public class ClientHooks {
      * a disc that is playing stops here). Returns false when Ctrl is not held or there is no disc.
      */
     public static boolean ejectDiscWithCtrl(ItemStack ipod, net.minecraft.world.InteractionHand hand) {
-        if (!net.minecraft.client.gui.screens.Screen.hasControlDown()) return false;
+        if (!Minecraft.getInstance().hasControlDown()) return false;
         java.util.List<ItemStack> discs = IpodItem.getDiscs(ipod);
         if (discs.isEmpty()) return true; // Ctrl was held: nothing to open either
         discRemoved(discs.get(discs.size() - 1));

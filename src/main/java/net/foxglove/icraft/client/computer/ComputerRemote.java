@@ -297,7 +297,7 @@ public final class ComputerRemote {
         if (mc.isWindowActive() || now - lastRefocusAt < REFOCUS_GAP_NANOS) return;
         lastRefocusAt = now;
         refocusTries++;
-        GLFW.glfwFocusWindow(mc.getWindow().getWindow());
+        GLFW.glfwFocusWindow(mc.getWindow().handle());
     }
 
     // Mute follows IpodMute (the double-click, the key) for the controlling iPod, like the iPod's own music: the
