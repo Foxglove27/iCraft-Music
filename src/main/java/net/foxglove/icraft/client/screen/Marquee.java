@@ -1,10 +1,8 @@
 package net.foxglove.icraft.client.screen;
 
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Util;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 /**
  * Scrolling text that is too wide for its space: it waits, slides left until its end is visible, waits again and
@@ -41,16 +39,12 @@ public final class Marquee {
     }
 
     /**
-     * Clips drawing to a rectangle. In this Minecraft version GuiGraphics.enableScissor takes plain screen coordinates
-     * and ignores the scaling of the pose stack (the iPod is drawn scaled), so the rectangle is transformed here.
-     * Call {@code g.disableScissor()} afterwards.
+     * Clips drawing to a rectangle. In this Minecraft version enableScissor moves and scales the rectangle with the
+     * pose stack itself (the iPod is drawn scaled), so it is passed on as it is; transforming it here as well would
+     * move it twice. Call {@code g.disableScissor()} afterwards.
      */
-    public static void scissor(GuiGraphics g, int x1, int y1, int x2, int y2) {
-        Matrix4f m = g.pose().last().pose();
-        Vector3f a = m.transformPosition(new Vector3f(x1, y1, 0));
-        Vector3f b = m.transformPosition(new Vector3f(x2, y2, 0));
-        g.enableScissor(Math.round(Math.min(a.x, b.x)), Math.round(Math.min(a.y, b.y)),
-                Math.round(Math.max(a.x, b.x)), Math.round(Math.max(a.y, b.y)));
+    public static void scissor(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2) {
+        g.enableScissor(x1, y1, x2, y2);
     }
 
     /**
@@ -84,18 +78,18 @@ public final class Marquee {
         private long start;
 
         /** Draws {@code value} at x, y within {@code width} pixels: still if it fits, scrolling (clipped) if not. */
-        public void draw(GuiGraphics g, Font font, String value, int x, int y, int width, int color, boolean shadow) {
+        public void draw(GuiGraphicsExtractor g, Font font, String value, int x, int y, int width, int color, boolean shadow) {
             if (!value.equals(text)) {
                 text = value;
                 start = Util.getMillis();
             }
             int overflow = font.width(value) - width;
             if (overflow <= 0) {
-                g.drawString(font, value, x, y, color, shadow);
+                g.text(font, value, x, y, color, shadow);
                 return;
             }
             scissor(g, x, y - 1, x + width, y + font.lineHeight + 1);
-            g.drawString(font, value, x - offset(start, overflow), y, color, shadow);
+            g.text(font, value, x - offset(start, overflow), y, color, shadow);
             g.disableScissor();
         }
     }

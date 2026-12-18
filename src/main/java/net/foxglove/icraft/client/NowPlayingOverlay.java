@@ -8,7 +8,8 @@ import net.foxglove.icraft.item.ModItems;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -56,7 +57,7 @@ public class NowPlayingOverlay {
     }
 
     // Called every frame
-    private static void render(GuiGraphics g, DeltaTracker deltaTracker) {
+    private static void render(GuiGraphicsExtractor g, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui) return; // F1 hides it
         SharedFiles.Progress download = SharedFiles.progress();
@@ -133,7 +134,7 @@ public class NowPlayingOverlay {
     }
 
     // "Downloading <title> n%" and a thin bar under it, like the iPod's volume bar
-    private static void drawDownload(GuiGraphics g, Font font, SharedFiles.Progress download, int x, int y, int width) {
+    private static void drawDownload(GuiGraphicsExtractor g, Font font, SharedFiles.Progress download, int x, int y, int width) {
         int percent = Math.max(0, download.percent());
         String text = Component.translatable("hud.icraft_music.downloading", download.title(), percent).getString();
         DOWNLOAD.draw(g, font, text, x, y, width, 0xFFAAAAAA, false);
@@ -142,10 +143,10 @@ public class NowPlayingOverlay {
         g.fill(x, barY, x + width * percent / 100, barY + 2, 0xFFFFFFFF);
     }
 
-    private static void drawThumb(GuiGraphics g, int x, int y, @Nullable Path cover, ItemStack disc) {
+    private static void drawThumb(GuiGraphicsExtractor g, int x, int y, @Nullable Path cover, ItemStack disc) {
         Identifier texture = cover != null ? CoverArt.get(cover) : null;
         if (texture != null) {
-            g.blit(texture, x, y, THUMB, THUMB, 0, 0, CoverArt.SIZE, CoverArt.SIZE, CoverArt.SIZE, CoverArt.SIZE);
+            g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, THUMB, THUMB, CoverArt.SIZE, CoverArt.SIZE, CoverArt.SIZE, CoverArt.SIZE);
             return;
         }
 
@@ -159,15 +160,15 @@ public class NowPlayingOverlay {
             icon = ipodIcon;
         }
         float scale = THUMB / 16.0F;
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        g.pose().scale(scale, scale, 1.0F);
-        g.renderItem(icon, 0, 0);
-        g.pose().popPose();
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(scale, scale);
+        g.item(icon, 0, 0);
+        g.pose().popMatrix();
     }
 
     // A small triangle while playing, two bars while paused
-    private static void drawStatusIcon(GuiGraphics g, int x, int y, boolean paused) {
+    private static void drawStatusIcon(GuiGraphicsExtractor g, int x, int y, boolean paused) {
         int color = 0xFFFFFFFF;
         if (paused) {
             g.fill(x, y, x + 2, y + 5, color);
