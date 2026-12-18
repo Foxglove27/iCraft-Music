@@ -3,6 +3,7 @@ package net.foxglove.icraft.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.foxglove.icraft.iCraft;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -16,7 +17,9 @@ import org.lwjgl.glfw.GLFW;
  */
 @EventBusSubscriber(modid = iCraft.MOD_ID, value = Dist.CLIENT)
 public class ModKeyMappings {
-    private static final String CATEGORY = "key.categories.icraft_music";
+    // shown as "iCraft" in the controls screen (lang key key.category.icraft_music.main)
+    private static final KeyMapping.Category CATEGORY =
+            new KeyMapping.Category(Identifier.fromNamespaceAndPath(iCraft.MOD_ID, "main"));
 
     public static final KeyMapping PLAY_PAUSE = new KeyMapping("key.icraft_music.play_pause",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_WORLD_1, CATEGORY);
@@ -29,6 +32,7 @@ public class ModKeyMappings {
 
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
+        event.registerCategory(CATEGORY);
         event.register(PLAY_PAUSE);
         event.register(NEXT);
         event.register(PREVIOUS);

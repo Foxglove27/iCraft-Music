@@ -69,7 +69,7 @@
   "screen.icraft_music.ipod.podcasts": "Podcasts",
   "screen.icraft_music.ipod.podcast_list": "Podcasts",
   "screen.icraft_music.ipod.no_podcasts": "Keine Podcasts gefunden. Lege pro Sendung einen Ordner in ipod/podcasts (mp3, ogg, flac, wav, m4a oder m4b).",
-  "key.categories.icraft_music": "iCraft",
+  "key.category.icraft_music.main": "iCraft",
   "key.icraft_music.play_pause": "iPod: Wiedergabe / Pause",
   "key.icraft_music.next": "iPod: Nächster Titel",
   "key.icraft_music.previous": "iPod: Vorheriger Titel",
